@@ -1,6 +1,6 @@
 # APT — Arknights Placement Tool
 
-**[Open the live app →](https://stagewise-30isah-preview.freebuff.site/)** · Free · No account · Works on phone and desktop
+**[Open the live app →](https://chaoscodify.github.io/arknights-placement-tool/)** · [Source on GitHub](https://github.com/ChaosCodify/arknights-placement-tool) · Free · No account · Works on phone and desktop
 
 > **Agentic-coded disclaimer.** This app, its docs and its game data were built with AI coding agents (agentic coding). Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
 
@@ -27,8 +27,6 @@ Pick a stage. Let APT place your squad for you, or place it yourself. Then share
 6. **Save it.** Press **Save image** to get the setup card.
 
 ![Technical view: map with numbered markers, roster and routes](docs/technical-view.png)
-
-![Setup card for stage 1-7: numbered map and squad list with tiles, facing and skills](docs/setup-card.png)
 
 ## Themes
 
@@ -58,7 +56,7 @@ cd arknights-placement-tool
 npm start          # open http://localhost:5173
 ```
 
-**Host it.** The site is static, so any static host works: GitHub Pages, Cloudflare Pages, Netlify and others. Serve the repository root. Do not publish `.cache/`; it holds the raw multi-hundred-megabyte downloads. In `site-config.js`, set `repoUrl` to your repository URL to turn on the GitHub issue button.
+**Host it.** The live app runs on GitHub Pages from the `main` branch root. To host your own copy, fork the repo, turn on Pages (Settings → Pages → Deploy from a branch → `main` → `/ (root)`), and keep the `.nojekyll` file. Other static hosts work too: Cloudflare Pages, Netlify and so on. Do not publish `.cache/`; it holds the raw multi-hundred-megabyte downloads. In `site-config.js`, set `repoUrl` to your repository URL to turn on the GitHub issue button.
 
 **Change the data.** `data/` is about 97 MB of trimmed game data. Rebuild it from the two public sources with:
 
@@ -68,7 +66,7 @@ npm run refresh    # ignore the cache and fetch everything again
 npm run check      # validate the data and run the planner on every stage
 ```
 
-A GitHub Actions workflow rebuilds the data every Monday at 05:00 UTC and commits it to the repository. A deployed copy needs a new deploy after that.
+A GitHub Actions workflow rebuilds the data every Monday at 05:00 UTC and commits it to the repository. A GitHub Pages copy picks up the new commit after the next Pages build.
 
 - Base data: [Kengxxiao/ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData)
 - English names: [ArknightsAssets/ArknightsGamedata](https://github.com/ArknightsAssets/ArknightsGamedata)
