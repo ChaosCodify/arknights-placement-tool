@@ -2,6 +2,9 @@ import {
   planStage, classifyOperator, chooseRangeId, getRangeOffsets, buildStageContext, ROLE_INFO,
 } from './planner.js';
 import { initMarquees } from './marquee.js';
+import { colLetter, tileRef } from './coords.js';
+import { bindContextMenu, showMenu } from './ctxmenu.js';
+import { opChipName, setOperatorNames } from './short-name.js';
 
 // ---------------------------------------------------------------------------
 // Constants and state
@@ -343,6 +346,32 @@ function onPortraitClick(opId) {
   renderAll();
 }
 
+// Right-click / long-press menu for squad bar portraits and map badges.
+function openSquadContextMenu(el, x, y) {
+  if (state.view) return;
+  const opId = el.dataset.squadOp || el.dataset.op;
+  if (!opId || !D.opMap[opId]) return;
+  const placed = getPlacements().some((p) => p.opId === opId);
+  const items = placed
+    ? [
+        { key: 'edit', label: 'Edit on map' },
+        { key: 'retreat', label: 'Retreat to bench' },
+        null,
+        { key: 'remove', label: 'Remove from squad', danger: true },
+      ]
+    : [
+        { key: 'place', label: 'Place on map' },
+        null,
+        { key: 'remove', label: 'Remove from squad', danger: true },
+      ];
+  showMenu(items, x, y, (key) => {
+    if (key === 'edit') selectOp(opId);
+    else if (key === 'retreat') removePlacement(opId);
+    else if (key === 'place') onPortraitClick(opId);
+    else if (key === 'remove') removeFromSquad(opId);
+  });
+}
+
 function handleTileClick(idx) {
   const st = state.stage;
   if (!st || state.mode !== 'squad' || !Number.isInteger(idx)) return;
@@ -597,8 +626,6 @@ function backToSquad() {
 // Rendering: top bar
 // ---------------------------------------------------------------------------
 
-const ICON_COPY = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="5" y="5" width="8" height="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M11 3H3v9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
-const ICON_IMAGE = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2" y="3" width="12" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 11l3.5-3 2.5 2 3-3.5L14 10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
 const ICON_SEARCH = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.8"/></svg>';
 
 function matchStageQuery(s, q) {
@@ -647,7 +674,7 @@ function renderControls() {
         <button class="ed-btn primary" type="button" data-action="suggest" title="Auto-place the squad">Suggest</button>
         <button class="ed-btn" type="button" data-action="open-ops">+ Add operator</button>
       </div>
-      <p class="side-hint">Tap a portrait below, then tap a tile on the map. Drag a placed operator to set facing.</p>` : '<p class="side-hint">View only. Use Edit a copy on the map to change it.</p>'}
+      <p class="side-hint">Tap a portrait below, then tap a tile on the map. Drag a placed operator to set facing.</p><p class="side-hint">Right-click a portrait (long-press on touch) to place, retreat or remove it.</p>` : '<p class="side-hint">View only. Use Edit a copy on the map to change it.</p>'}
       <p class="side-hint">On map ${list.length}/${st.deployLimit || 8} · Squad ${getSquad().length}/${squadCap()}</p>
     </div>`;
 }
@@ -657,12 +684,12 @@ function renderTopbar() {
   if (!el || !st) return;
   el.innerHTML = `
     <a class="brand" href="./" aria-label="Arknights Placement Tool home">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#f2b45f"/><path fill-rule="evenodd" d="M16 8.5 23.5 23.5h-3.3l-1.3-2.6h-5.8l-1.3 2.6H8.5Z M13.8 18.2h4.4L16 14Z" fill="#17130f"/><circle cx="24.5" cy="7.5" r="2.5" fill="#61d6a3"/></svg>
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="2" width="28" height="28" fill="#f2b45f"/><path fill-rule="evenodd" d="M16 8.5 23.5 23.5h-3.3l-1.3-2.6h-5.8l-1.3 2.6H8.5Z M13.8 18.2h4.4L16 14Z" fill="#17130f"/><circle cx="24.5" cy="7.5" r="2.5" fill="#61d6a3"/></svg>
       <span class="brand-text"><strong>Arknights</strong><span class="brand-sub">Placement Tool</span></span>
     </a>
     <div class="topbar-actions">
-      <button class="tbtn" type="button" data-action="copy-link" title="Copy a link to this setup">${ICON_COPY}Copy link</button>
-      <button class="tbtn" type="button" data-action="save-image" title="Save the map as an image">${ICON_IMAGE}Save image</button>
+      <button class="tbtn" type="button" data-action="copy-link" title="Copy a link to this setup">Copy link</button>
+      <button class="tbtn" type="button" data-action="save-image" title="Save the map as an image">Save image</button>
       <button class="tbtn" type="button" data-action="open-theme" title="Change theme">Theme</button>
       <button class="tbtn" type="button" data-action="open-tech" title="Switch to the technical view">Technical View</button>
       <button class="tbtn icon" type="button" data-action="open-menu" aria-label="More" title="More">⋯</button>
@@ -726,6 +753,10 @@ function renderMap() {
       <line x1="0" y1="0" x2="0" y2="7" stroke="#2b3442" stroke-width="2"></line>
     </pattern>
   </defs>`;
+
+  // Grid names: columns are letters, rows are numbers.
+  for (let c = 0; c < w; c++) s += `<text class="grid-label" x="${cx(c)}" y="${PAD_T - 12}" text-anchor="middle">${colLetter(c)}</text>`;
+  for (let r = 0; r < h; r++) s += `<text class="grid-label" x="${PAD_L - 15}" y="${cy(r) + 3}" text-anchor="end">${r + 1}</text>`;
 
   // Tiles.
   st.tiles.forEach((t, idx) => {
@@ -806,7 +837,7 @@ function renderMarkers() {
     (state.onePlan || []).forEach((p, i) => {
       const op = D.opMap[p.opId];
       if (!op) return;
-      html += `<button class="pin-chip ${i === state.oneSel ? 'selected' : ''}" type="button" data-one-idx="${i}" style="left:${px(p.tile.c)};top:${py(p.tile.r)}" aria-label="${attr(`${operatorDisplayName(op)}, tile ${p.tile.r}, ${p.tile.c}`)}"><span class="pin-rank">${i + 1}</span><span class="pin-name">${esc(operatorDisplayName(op))}</span></button>`;
+      html += `<button class="pin-chip ${i === state.oneSel ? 'selected' : ''}" type="button" data-one-idx="${i}" style="left:${px(p.tile.c)};top:${py(p.tile.r)}" title="${attr(operatorDisplayName(op))}" aria-label="${attr(`${operatorDisplayName(op)}, tile ${tileRef(p.tile.r, p.tile.c)}`)}"><span class="pin-rank">${i + 1}</span><span class="pin-name">${esc(opChipName(op, operatorDisplayName(op)))}</span></button>`;
     });
     el.innerHTML = html;
     return;
@@ -817,7 +848,7 @@ function renderMarkers() {
     if (!op) return;
     const role = classifyOperator(op, D.ranges);
     const f = p.facing || 0;
-    html += `<button class="op-chip ${state.selected === p.opId ? 'selected' : ''}" type="button" data-op="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" aria-label="${attr(`${operatorDisplayName(op)}, deploy step ${i + 1}, facing ${FACING_LABELS[f]}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(operatorDisplayName(op))}</span><svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg></button>`;
+    html += `<button class="op-chip ${state.selected === p.opId ? 'selected' : ''}" type="button" data-op="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" title="${attr(operatorDisplayName(op))}" aria-label="${attr(`${operatorDisplayName(op)}, deploy step ${i + 1}, facing ${FACING_LABELS[f]}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(opChipName(op, operatorDisplayName(op)))}</span><svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg></button>`;
   });
   if (!state.view && state.armed && state.showPins) {
     pinsFor(state.armed).forEach((p, i) => {
@@ -940,6 +971,7 @@ function renderMapArea() {
   renderMap();
   renderOverlays();
   fitMap();
+  initMarquees();
 }
 
 // ---------------------------------------------------------------------------
@@ -1153,7 +1185,7 @@ function openHelp() {
   openModal(modalShell('How to use', `
     <ol class="help-list">
       <li><b>1</b><span>Pick a chapter and a stage on the left. Or type a stage code. Or paste a seed next to the stage bar.</span></li>
-      <li><b>2</b><span>Tap a portrait, then tap a tile. Drag the placed operator on the map to set facing.</span></li>
+      <li><b>2</b><span>Tap a portrait, then tap a tile. Drag the placed operator on the map to set facing. Right-click a portrait (long-press on touch) to place, retreat or remove it from the squad.</span></li>
       <li><b>3</b><span>Tap a placed operator to move, retreat, change skill or add a note.</span></li>
       <li><b>4</b><span>Drag portraits, or use ◀ ▶, to change deploy order.</span></li>
       <li><b>5</b><span><strong>Suggest</strong> places the whole squad for you.</span></li>
@@ -1296,7 +1328,7 @@ function buildEditNote() {
     `## ${label}`, '',
     `- Stage: ${state.stage.code || ''} ${state.stage.name} · id \`${state.stageId}\``,
     form.operator ? `- Operator: ${form.operator}` : null,
-    pact && selOp ? `- Context: ${operatorDisplayName(selOp)} at (${pact.r}, ${pact.c})${pact.note ? ` · note: ${pact.note}` : ''}` : null,
+    pact && selOp ? `- Context: ${operatorDisplayName(selOp)} at ${tileRef(pact.r, pact.c)}${pact.note ? ` · note: ${pact.note}` : ''}` : null,
     form.author ? `- Submitted by: ${form.author}` : null,
     '', '### Note', '', form.text.trim() || '(write your note here)', '',
     '_Prepared with Arknights Placement Tool._',
@@ -1342,20 +1374,20 @@ function buildAiBrief() {
   lines.push(`Stage id: ${state.stageId} · Map: ${w} x ${h} · Deploy slots: ${st.deployLimit || 8} · Start DP: ${st.initialCost} · Enemies: ${st.totalEnemies} · Waves: ${(st.waves || []).length}`);
   lines.push('');
   lines.push('## Map');
-  lines.push('Legend: . ground, ^ high ground, % either, : path, # wall, x blocked, O hole, S spawn, G goal, + heal, T teleport. (row, col), row 0 is top, col 0 is left.');
-  lines.push(`    ${Array.from({ length: w }, (_, c) => String(c % 10)).join('')}`);
+  lines.push('Legend: . ground, ^ high ground, % either, : path, # wall, x blocked, O hole, S spawn, G goal, + heal, T teleport. Tiles are named by column letter then row number (for example C3): column A is left, row 1 is top.');
+  lines.push(`    ${Array.from({ length: w }, (_, c) => colLetter(c)).join('')}`);
   for (let r = 0; r < h; r++) {
     let row = '';
     for (let c = 0; c < w; c++) row += sym[st.tiles[r * w + c]?.kind] || '?';
-    lines.push(`${String(r).padStart(2, ' ')}  ${row}`);
+    lines.push(`${String(r + 1).padStart(2, ' ')}  ${row}`);
   }
   lines.push('');
-  lines.push('## Enemy routes (row,col)');
+  lines.push('## Enemy routes (tiles in order)');
   const geoms = state.stageMeta?.geoms || [];
   if (!geoms.length) lines.push('- No routes.');
   geoms.forEach((g) => {
     if (!g.path?.length) return;
-    lines.push(`- Route ${g.ids.join(', ')}${g.approx ? ' (estimated)' : ''}: ${g.path.map(([r, c]) => `${r},${c}`).join(' -> ')}`);
+    lines.push(`- Route ${g.ids.join(', ')}${g.approx ? ' (estimated)' : ''}: ${g.path.map(([r, c]) => tileRef(r, c)).join(' -> ')}`);
   });
   lines.push('');
   lines.push('## Waves (count x enemy, route, time)');
@@ -1381,7 +1413,7 @@ function buildAiBrief() {
   list.forEach((p, i) => {
     const op = D.opMap[p.opId];
     const skillText = p.skill != null && op?.skills?.[p.skill] ? `S${p.skill + 1} ${op.skills[p.skill].name}` : 'default';
-    lines.push(`${i + 1}. ${operatorDisplayName(op)} [${p.opId}] at (${p.r}, ${p.c}), facing ${FACING_LABELS[p.facing || 0]}, skill ${skillText}, range ${p.rangeId || rangeIdFor(op, p)}${p.note ? `, note: ${p.note}` : ''}`);
+    lines.push(`${i + 1}. ${operatorDisplayName(op)} [${p.opId}] at ${tileRef(p.r, p.c)}, facing ${FACING_LABELS[p.facing || 0]}, skill ${skillText}, range ${p.rangeId || rangeIdFor(op, p)}${p.note ? `, note: ${p.note}` : ''}`);
   });
   if (state.mode !== 'one') {
     const bench = getBenchOps();
@@ -1397,7 +1429,7 @@ function buildAiBrief() {
   if (!list.length) lines.push('- No placed tiles.');
   list.forEach((p) => {
     const op = D.opMap[p.opId];
-    lines.push(`- ${op ? operatorDisplayName(op) : p.opId} (${p.r}, ${p.c}): ${(ctx.underFire?.[p.r * w + p.c] || 0) > 0 ? 'inside' : 'outside'} estimated ranged-enemy reach`);
+    lines.push(`- ${op ? operatorDisplayName(op) : p.opId} ${tileRef(p.r, p.c)}: ${(ctx.underFire?.[p.r * w + p.c] || 0) > 0 ? 'inside' : 'outside'} estimated ranged-enemy reach`);
   });
   if (state.mode !== 'one' && (list.length || getSquad().length)) {
     lines.push('');
@@ -1406,7 +1438,7 @@ function buildAiBrief() {
     lines.push(`Link: ${buildShareUrl()}`);
   }
   lines.push('');
-  lines.push('_Generated by Arknights Placement Tool. Reply with changes as name, tile (row, col), facing, order and note._');
+  lines.push('_Generated by Arknights Placement Tool. Reply with changes as name, tile (like C3), facing, order and note._');
   return lines.join('\n');
 }
 
@@ -1578,7 +1610,7 @@ function buildSetupCanvas() {
     g.fillStyle = CT; g.font = `700 13.5px ${sans}`;
     g.fillText(fitText(g, operatorDisplayName(op), sideW - 38), sx + 36, yy + 12);
     g.fillStyle = CT; g.font = `600 11px ${sans}`;
-    const line2 = `Tile (${p.r}, ${p.c}) ${FACING_ARROWS[p.facing || 0]} · ${skillLabel(op, p)}`;
+    const line2 = `Tile ${tileRef(p.r, p.c)} ${FACING_ARROWS[p.facing || 0]} · ${skillLabel(op, p)}`;
     g.fillText(fitText(g, line2, sideW - 36), sx + 36, yy + 27);
     if (p.note) {
       g.fillStyle = CM; g.font = `10px ${sans}`;
@@ -2025,6 +2057,7 @@ function bindEvents() {
   }
   const markers = $('#markers');
   if (markers) markers.addEventListener('pointerdown', onMarkerDown);
+  bindContextMenu(document, '.portrait[data-squad-op], .op-chip[data-op]', openSquadContextMenu);
   window.addEventListener('pointermove', (e) => { onPortraitMove(e); onMarkerMove(e); }, { passive: false });
   window.addEventListener('pointerup', () => { onPortraitUp(); onMarkerUp(); });
   window.addEventListener('pointercancel', () => { onPortraitCancel(); clearFaceDrag(); });
@@ -2045,6 +2078,7 @@ async function boot() {
     ]);
     D.operators = opData.operators || [];
     D.opMap = Object.fromEntries(D.operators.map((o) => [o.id, o]));
+    setOperatorNames(D.operators);
     D.ranges = opData.ranges || {};
     D.enemies = enemyData.enemies || {};
     D.index = indexData.stages || [];
