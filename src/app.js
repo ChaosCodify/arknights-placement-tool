@@ -468,7 +468,7 @@ async function loadManualSeed(raw) {
   if (!res.ok) { toast('That seed could not be loaded for this stage.'); return false; }
   recompute();
   renderAll();
-  toast(`Setup loaded: ${res.count} operator${res.count === 1 ? '' : 's'}${res.skipped ? ` · ${res.skipped} invalid step${res.skipped === 1 ? '' : 's'} skipped` : ''}.`);
+  toast(`Setup loaded: ${res.count} on the map, ${res.squad} in the squad${res.skipped ? ` · ${res.skipped} invalid step${res.skipped === 1 ? '' : 's'} skipped` : ''}.`);
   return true;
 }
 
