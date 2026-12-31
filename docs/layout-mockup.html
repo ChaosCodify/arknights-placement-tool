@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APT layout mockup</title>
+<!-- DESIGN MOCKUP. Fake data only. No JS logic. Single file.
+     HARD RULE: keep every corner square. No border-radius (except the logo circle dot).
+     Copy the real structure: topbar / side (stage + squad) / map (toolbar + map + pins + card) / squad bar. -->
+<style>
+  * { box-sizing: border-box; border-radius: 0; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #1d2733; background: #e9eef3;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+  /* topbar */
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 14px;
+    background: #fff;
+    border-bottom: 3px solid #e8833a;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: inherit; }
+  .brand-mark { width: 26px; height: 26px; flex: none; }
+  .brand-text strong { display: block; font-size: 17px; line-height: 1; letter-spacing: -0.2px; }
+  .brand-sub { display: block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #5a6b7c; }
+  .topbar-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tbtn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 11px; background: #fff; border: 1px solid #c3ced9;
+  }
+  .tbtn:hover { background: #f1f5f8; }
+
+  /* body */
+  .app-body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
+
+  /* side */
+  .side {
+    background: #fff; border-right: 1px solid #d3dce4;
+    padding: 12px 12px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    overflow: auto;
+  }
+  .step {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+    margin: 4px 0 2px;
+  }
+  .step + .row { margin-top: -4px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { min-width: 0; }
+  .row > .grow { flex: 1; }
+  select, input[type="text"] {
+    width: 100%; padding: 7px 8px; background: #fff; border: 1px solid #c3ced9;
+  }
+  .hint { font-size: 12px; color: #5a6b7c; }
+  .count { display: flex; justify-content: space-between; font-size: 12px; color: #44515f; }
+  .btn { padding: 8px 12px; border: 1px solid #c3ced9; background: #fff; }
+  .btn:hover { background: #f1f5f8; }
+  .btn.primary { background: #0f86c9; border-color: #0b6ea6; color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #0c74b0; }
+  .btn.block { width: 100%; }
+
+  /* map area */
+  .map-stage { display: flex; flex-direction: column; min-width: 0; padding: 10px 14px 12px; }
+  .map-toolbar { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+  .chip {
+    padding: 6px 12px; background: #fff; border: 1px solid #c3ced9; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip.on { border-color: #0f86c9; background: #e4f2fb; }
+  .dot { width: 8px; height: 8px; background: #0f86c9; display: inline-block; }
+  .dot.off { background: transparent; border: 1px solid #9fb0c0; }
+
+  .map-wrap { position: relative; flex: 1; min-height: 420px; display: flex; }
+  .map { position: relative; flex: 1; background: #171b26; padding: 14px; }
+  .grid { position: absolute; inset: 14px; display: grid; gap: 2px; }
+  .tile { background: #232838; }
+  .tile.road { background: #5a4a3e; }
+  .tile.high { background: #5a4a6e; }
+  .tile.spawn { background: #23392f; }
+  .tile.goal { background: #7a3d3a; }
+  .tile.range { background: #3c4a3c; }
+
+  /* routes */
+  .route { position: absolute; height: 4px; background: #4ec08a; transform-origin: 0 0; }
+  .route.r2 { background: #d8c56a; }
+  .route.r3 { background: #e08d4a; }
+
+  /* pins */
+  .pin {
+    position: absolute; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 7px 3px 3px; background: #fff; border: 1px solid #17130f;
+    font-size: 12px; font-weight: 700; color: #17130f; white-space: nowrap;
+  }
+  .pin i { width: 16px; height: 16px; display: grid; place-items: center; font-style: normal; font-size: 11px; color: #fff; }
+  .n1 { background: #f2b45f; } .n2 { background: #f2d15f; } .n3 { background: #61d6a3; }
+  .n4 { background: #ef7fb0; } .n5 { background: #e8607a; } .n6 { background: #f2a23a; }
+  .pin.sel { outline: 2px solid #0f86c9; outline-offset: 1px; }
+  .spawn-tag {
+    position: absolute; transform: translate(-50%, -50%);
+    width: 20px; height: 20px; background: #4ec08a; border: 2px solid #17130f;
+    font-size: 11px; font-weight: 700; display: grid; place-items: center; color: #17130f;
+  }
+  .spawn-tag.b { background: #d8c56a; } .spawn-tag.c { background: #e08d4a; }
+
+  /* operator card */
+  .card {
+    position: absolute; left: 34%; top: 46%; width: 360px; max-width: calc(100% - 28px);
+    background: #fff; border: 1px solid #c3ced9; box-shadow: 0 10px 28px rgba(10, 20, 30, 0.25);
+  }
+  .card-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e2e8ee; }
+  .card-head .num { width: 20px; height: 20px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #17130f; }
+  .card-head strong { font-size: 15px; }
+  .card-head .x { margin-left: auto; background: #fff; border: 1px solid #c3ced9; padding: 3px 8px; }
+  .card-body { padding: 10px 12px; display: grid; gap: 8px; }
+  .field { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: center; font-size: 13px; }
+  .field > span:first-child { color: #44515f; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { width: 28px; height: 26px; background: #fff; border: 1px solid #c3ced9; }
+  .seg button.on { background: #e4f2fb; border-color: #0f86c9; }
+  .skill { padding: 4px 8px; background: #fff; border: 1px solid #c3ced9; }
+  .skill.on { background: #e4f2fb; border-color: #0f86c9; }
+  .note { width: 100%; padding: 7px 8px; border: 1px solid #c3ced9; }
+  .card-foot { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid #e2e8ee; }
+  .card-foot .danger { margin-left: auto; color: #b3392f; border-color: #e0b1ac; }
+
+  /* squad bar */
+  .squad-bar {
+    display: flex; gap: 8px; align-items: stretch;
+    padding: 10px 14px; background: #fff; border-top: 1px solid #d3dce4;
+    overflow-x: auto;
+  }
+  .sq {
+    position: relative; min-width: 92px; padding: 9px 10px 9px 14px;
+    background: #f6f9fb; border: 1px solid #c3ced9; font-weight: 600; text-align: left;
+  }
+  .sq.on { border-color: #0f86c9; background: #e4f2fb; }
+  .sq .num { position: absolute; left: 0; top: 0; width: 16px; height: 16px; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #17130f; }
+  .sq-add { min-width: 56px; border: 1px dashed #9fb0c0; background: #fff; font-size: 20px; color: #44515f; }
+  .sq.suggest { min-width: 84px; background: #0f86c9; border-color: #0b6ea6; color: #fff; }
+  .sq.empty { color: #7c8b99; font-weight: 500; }
+
+  @media (max-width: 860px) {
+    .app-body { grid-template-columns: 1fr; }
+    .side { border-right: 0; border-bottom: 1px solid #d3dce4; }
+    .map-wrap { min-height: 320px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <a class="brand" href="#">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="2" width="28" height="28" fill="#f2b45f"/>
+        <path fill-rule="evenodd" d="M16 8.5 23.5 23.5h-3.3l-1.3-2.6h-5.8l-1.3 2.6H8.5Z M13.8 18.2h4.4L16 14Z" fill="#17130f"/>
+        <circle cx="24.5" cy="7.5" r="2.5" fill="#61d6a3"/>
+      </svg>
+      <span class="brand-text"><strong>Arknights</strong><span class="brand-sub">Placement Tool</span></span>
+    </a>
+    <div class="topbar-actions">
+      <button class="tbtn">Copy link</button>
+      <button class="tbtn">Save image</button>
+      <button class="tbtn">Theme</button>
+      <button class="tbtn">Technical view</button>
+      <button class="tbtn">?</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <aside class="side">
+      <div class="step">1 · Pick a stage</div>
+      <div class="row">
+        <select style="flex:1"><option>Chapter 1 · Evil Time</option></select>
+        <select style="flex:1"><option>1-7 — The Tyrant</option></select>
+      </div>
+      <input type="text" placeholder="Search: TR-EX-1, 1-7, or a name">
+      <div class="row">
+        <input class="grow" type="text" placeholder="Seed">
+        <button class="btn">Load</button>
+      </div>
+      <div class="count"><span>Showing <strong>15</strong> of 4031</span><span>1-7</span></div>
+
+      <div class="step">2 · Pick who to place</div>
+      <div class="row">
+        <button class="btn primary grow">Suggest</button>
+        <button class="btn">+ Add operator</button>
+      </div>
+      <p class="hint" style="margin:0">Tap a portrait below, then tap a tile on the map. Drag a placed operator to set facing.</p>
+      <p class="hint" style="margin:0">On map 6/8 · Squad 6/12</p>
+    </aside>
+
+    <main class="map-stage">
+      <div class="map-toolbar">
+        <button class="chip on"><span class="dot"></span>Routes</button>
+        <button class="chip"><span class="dot off"></span>Enemy reach</button>
+      </div>
+
+      <div class="map-wrap">
+        <div class="map">
+          <div class="grid" style="grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(6,1fr)">
+            <div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div>
+            <div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile goal"></div>
+            <div class="tile"></div><div class="tile"></div><div class="tile high"></div><div class="tile high"></div><div class="tile high"></div><div class="tile"></div><div class="tile road"></div><div class="tile road"></div><div class="tile road"></div><div class="tile road"></div><div class="tile road"></div><div class="tile goal"></div>
+            <div class="tile"></div><div class="tile"></div><div class="tile high"></div><div class="tile range"></div><div class="tile range"></div><div class="tile range"></div><div class="tile road"></div><div class="tile high"></div><div class="tile high"></div><div class="tile high"></div><div class="tile high"></div><div class="tile goal"></div>
+            <div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile spawn"></div><div class="tile spawn"></div><div class="tile"></div><div class="tile road"></div><div class="tile road"></div><div class="tile road"></div><div class="tile road"></div><div class="tile road"></div><div class="tile goal"></div>
+            <div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div>
+          </div>
+
+          <!-- fake route lines -->
+          <div class="route" style="left:26%;top:48%;width:60%;transform:rotate(-4deg)"></div>
+          <div class="route r2" style="left:26%;top:52%;width:60%;transform:rotate(2deg)"></div>
+          <div class="route r3" style="left:26%;top:70%;width:60%;transform:rotate(3deg)"></div>
+
+          <!-- spawn tags -->
+          <span class="spawn-tag" style="left:94%;top:36%">3</span>
+          <span class="spawn-tag b" style="left:94%;top:55%">2</span>
+          <span class="spawn-tag c" style="left:94%;top:76%">1</span>
+
+          <!-- pins -->
+          <span class="pin" style="left:44%;top:44%"><i class="n3">3</i>Ansel ▾</span>
+          <span class="pin" style="left:56%;top:40%"><i class="n3">3</i>Melantha ▾</span>
+          <span class="pin" style="left:66%;top:47%"><i class="n4">4</i>Lava ▾</span>
+          <span class="pin" style="left:42%;top:60%"><i class="n6">6</i>Cuora</span>
+          <span class="pin sel" style="left:51%;top:60%"><i class="n1">1</i>Fang +</span>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="num n1">1</span>
+            <strong>Fang</strong>
+            <button class="x">×</button>
+          </div>
+          <div class="card-body">
+            <div class="field"><span>Facing</span>
+              <div class="seg"><button>↑</button><button class="on">←</button><button>→</button><button>↓</button></div>
+            </div>
+            <div class="field"><span>Skill</span>
+              <div class="seg"><button class="skill on">S1</button><span class="hint" style="align-self:center">S1 Charge α</span></div>
+            </div>
+            <div class="field"><span>Auto</span><span class="hint">trigger</span></div>
+            <input class="note" type="text" placeholder="Note">
+          </div>
+          <div class="card-foot">
+            <button class="btn">◀</button>
+            <button class="btn">▶</button>
+            <button class="btn">Move</button>
+            <button class="btn danger">Retreat</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="squad-bar">
+    <button class="sq suggest">Suggest</button>
+    <button class="sq on"><span class="num n1">1</span>Fang</button>
+    <button class="sq"><span class="num n2">2</span>Melantha</button>
+    <button class="sq"><span class="num n3">3</span>Ansel</button>
+    <button class="sq"><span class="num n4">4</span>Lava</button>
+    <button class="sq"><span class="num n5">5</span>Kroos</button>
+    <button class="sq"><span class="num n6">6</span>Cuora</button>
+    <button class="sq empty">7 · empty</button>
+    <button class="sq-add">+</button>
+  </footer>
+
+</div>
+</body>
+</html>
