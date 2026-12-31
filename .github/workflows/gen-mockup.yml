@@ -1,0 +1,64 @@
+name: Gen mockup
+on:
+  workflow_dispatch:
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm init -y > /dev/null
+          npm i playwright@1.49.1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+      - name: Build mockup
+        run: |
+          node - <<'EOF'
+          const { chromium } = require('playwright');
+          const fs = require('fs');
+          const base = 'https://chaoscodify.github.io/arknights-placement-tool/';
+          const strat = 'SW1-eyJ2IjoyLCJzIjoibWFpbl8wMS0wNyIsInAiOltbImNoYXJfMTIzX2ZhbmciLDMsMiwyLDBdLFsiY2hhcl8yMDhfbWVsYW4iLDIsMiwxLDBdLFsiY2hhcl8yMTJfYW5zZWwiLDIsMSwwLDBdLFsiY2hhcl8xMjFfbGF2YSIsMiw1LDIsMF0sWyJjaGFyXzEyNF9rcm9vcyIsNCwxLDAsMF0sWyJjaGFyXzE1MF9zbmFrZWsiLDMsMSwwLDBdXSwicSI6WyJjaGFyXzEyM19mYW5nIiwiY2hhcl8yMDhfbWVsYW4iLCJjaGFyXzIxMl9hbnNlbCIsImNoYXJfMTIxX2xhdmEiLCJjaGFyXzEyNF9rcm9vcyIsImNoYXJfMTUwX3NuYWtlayJdfQ';
+          async function grab(browser, url, waitFn, btnRe, view) {
+            const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+            const p = await ctx.newPage();
+            await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+            await p.waitForFunction(waitFn, null, { timeout: 45000 });
+            await p.waitForTimeout(1500);
+            const html = await p.evaluate(async ({ btnRe, view }) => {
+              const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
+              let css = '';
+              for (const l of links) { const r = await fetch(l.href); css += '\n/* ' + l.getAttribute('href') + ' */\n' + await r.text(); }
+              const doc = document.documentElement.cloneNode(true);
+              doc.querySelectorAll('script, link, noscript').forEach(e => e.remove());
+              const st = document.createElement('style'); st.textContent = css;
+              doc.querySelector('head').appendChild(st);
+              const btn = [...doc.querySelectorAll('button, a')].find(b => new RegExp(btnRe, 'i').test(b.textContent));
+              if (btn) { btn.setAttribute('onclick', "parent.postMessage({aptView:'" + view + "'},'*');return false;"); btn.setAttribute('href', '#'); }
+              return '<!doctype html>\n' + doc.outerHTML;
+            }, { btnRe, view });
+            await ctx.close();
+            if (/<\/?script/i.test(html)) throw new Error('snapshot has a script tag');
+            return html.trim();
+          }
+          (async () => {
+            const browser = await chromium.launch();
+            const simple = await grab(browser, base + 'index.html#stage=main_01-07&strat=' + strat, () => document.querySelectorAll('#markers > *').length > 0 && document.querySelector('#squad-bar') && document.querySelector('#squad-bar').children.length > 0, 'technical view', 'tech');
+            const tech = await grab(browser, base + 'technical.html#stage=main_01-07&mode=manual&roster=char_123_fang,char_150_snakek,char_208_melan,char_124_kroos,char_212_ansel,char_121_lava', () => document.querySelectorAll('svg rect').length > 50, 'simple view', 'simple');
+            await browser.close();
+            const page = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>APT layout mockup (local copy of the live app)</title>\n<!-- LOCAL LAYOUT MOCKUP = exact snapshot of the live app, one stage (1-7), fake stand-in only.\n     No app JS, no data files, no network.\n     The two views are stored below as tpl-simple and tpl-tech (full HTML + CSS, copied from the live site).\n     The "Technical View" / "Simple view" buttons send a message to switch views.\n     Edit the CSS/HTML inside the templates to try layout ideas. HARD RULE: keep every corner square. -->\n<style>\n  html, body { margin: 0; height: 100%; background: #e9eef3; }\n  iframe { display: block; width: 100%; height: 100vh; border: 0; }\n</style>\n</head>\n<body>\n<iframe id="view" title="APT layout mockup"></iframe>\n\n<script type="text/plain" id="tpl-simple">\n${simple}\n</script>\n<script type="text/plain" id="tpl-tech">\n${tech}\n</script>\n\n<script>\n(function () {\n  var frame = document.getElementById('view');\n  function show(view) {\n    var tpl = document.getElementById(view === 'tech' ? 'tpl-tech' : 'tpl-simple');\n    frame.srcdoc = tpl.textContent.trim();\n    try { localStorage.setItem('apt.mock.view', view); } catch (e) {}\n  }\n  window.addEventListener('message', function (e) {\n    if (e.data && (e.data.aptView === 'tech' || e.data.aptView === 'simple')) show(e.data.aptView);\n  });\n  var start = 'simple';\n  try { if (localStorage.getItem('apt.mock.view') === 'tech') start = 'tech'; } catch (e) {}\n  show(start);\n})();\n</script>\n</body>\n</html>\n`;
+            fs.writeFileSync('docs/layout-mockup.html', page);
+            console.log('wrote docs/layout-mockup.html', page.length);
+          })().catch(e => { console.error(e); process.exit(1); });
+          EOF
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/layout-mockup.html
+          git commit -m "Add exact local layout mockup (snapshot of live simple + technical views)"
+          git push
