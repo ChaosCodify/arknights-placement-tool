@@ -83,6 +83,17 @@
           <p class="map-hint" id="map-hint">Click a badge to see why that tile scored well. Columns are letters (A, B, C …) and rows are numbers (1, 2, 3 …).</p>
         </section>
 
+        <section class="panel ascii-card" aria-labelledby="ascii-title">
+          <div class="ascii-head">
+            <div>
+              <h2 id="ascii-title">Text map</h2>
+              <p class="map-sub">Plain-text map of this stage and setup. Copy it into Discord, Reddit or a chat.</p>
+            </div>
+            <button class="btn" type="button" data-action="copy-ascii" title="Copy the text map">Copy map</button>
+          </div>
+          <pre class="ascii-map" id="ascii-map" tabindex="0" aria-label="Plain-text map"></pre>
+        </section>
+
         <section class="panel tabs-card" aria-label="Stage details">
           <div class="tabs" id="tabs" role="tablist"></div>
           <div id="tab-content" class="tab-content"></div>

@@ -152,6 +152,12 @@ html[data-theme="lone-trail"]{--on-accent:#000000}
 .side::-webkit-scrollbar,.controls.panel::-webkit-scrollbar{width:0;height:0}
 /* narrow screens: both pages keep the same page scrollbar gutter, so the menu is the same width */
 @media(max-width:940px){html{scrollbar-gutter:stable}}
+/* technical: plain-text map card for sharing */
+.ascii-card.panel{margin:0;padding:var(--s3);border:0;border-bottom:var(--edge);box-shadow:none}
+.ascii-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-bottom:var(--s2)}
+.ascii-head h2{margin:0;font-size:16px;line-height:1.2}
+.ascii-map{margin:0;padding:var(--s2);background:var(--field-bg);border:1px solid var(--line);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.35;white-space:pre;overflow-x:auto;user-select:all}
+@media(max-width:640px){.ascii-card.panel{padding:var(--s2)}}
 /* source link and AI note near the bottom of both views */
 .site-foot{flex:0 0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 16px;padding:6px var(--s3);background:var(--panel);border-top:var(--edge);color:var(--muted);font-size:11.5px;line-height:1.5}
 .site-foot a,.footer a.foot-link{color:var(--amber);font-weight:700}

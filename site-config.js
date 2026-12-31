@@ -11,5 +11,5 @@
 // thanks only, and that the tool does not need money to stay up.
 window.SITE_CONFIG = {
   repoUrl: "https://github.com/ChaosCodify/arknights-placement-tool",
-  tipUrl: "",
+  tipUrl: "https://ko-fi.com/chaoscodify",
 };
