@@ -152,6 +152,10 @@ html[data-theme="lone-trail"]{--on-accent:#000000}
 .side::-webkit-scrollbar,.controls.panel::-webkit-scrollbar{width:0;height:0}
 /* narrow screens: both pages keep the same page scrollbar gutter, so the menu is the same width */
 @media(max-width:940px){html{scrollbar-gutter:stable}}
+/* source link and AI note near the bottom of both views */
+.site-foot{flex:0 0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 16px;padding:6px var(--s3);background:var(--panel);border-top:var(--edge);color:var(--muted);font-size:11.5px;line-height:1.5}
+.site-foot a,.footer a.foot-link{color:var(--amber);font-weight:700}
+@media(max-width:640px){.site-foot{padding:6px var(--s2)}}
 /* tablet widths: simple stacks the same way as technical, so the menu keeps one width */
 @media(min-width:641px) and (max-width:940px){
   .app-body{flex-direction:column}

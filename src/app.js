@@ -2136,6 +2136,9 @@ async function boot() {
   getSquad();
   bindEvents();
   renderAll();
+  const footLink = $('#site-foot .foot-link');
+  const repo = (window.SITE_CONFIG || {}).repoUrl;
+  if (footLink && repo) footLink.href = `${repo.replace(/\/$/, '')}#readme`;
 }
 
 boot();
