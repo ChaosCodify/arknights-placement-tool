@@ -83,7 +83,7 @@ A GitHub Actions workflow rebuilds the data every Monday at 05:00 UTC and commit
 
 ## Docs files
 
-Screenshots in `docs/` carry the date and minute they were taken, for example `simple-view-2026-12-31-1411.png`. That way old shots stay and new ones do not overwrite them. `docs/banner.png` is the 1200×630 link preview image used by the Open Graph and Twitter tags. To show the same image on GitHub, upload `docs/banner.png` in the repository settings under Social preview.
+Screenshots in `docs/` carry the date and minute they were taken, for example `simple-view-2026-12-31-1411.png`. That way old shots stay and new ones do not overwrite them. Saved images, setup cards and edit notes from the app use the same pattern: `date-HHMM`, for example `arknights-placement-tool-main_01-07-2026-12-31-1450.png`. `docs/banner.png` is the 1200×630 link preview image used by the Open Graph and Twitter tags. To show the same image on GitHub, upload `docs/banner.png` in the repository settings under Social preview.
 
 The icon is `icon.svg`, with PNG copies `icon-192.png`, `icon-512.png` and `apple-touch-icon.png`, plus `favicon.ico` and `site.webmanifest`. Both views link to them.
 
