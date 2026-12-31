@@ -2,6 +2,8 @@
 
 **[Open the live app →](https://stagewise-30isah-preview.freebuff.site/)** · Free · No account · Works on phone and desktop
 
+> **Agentic-coded disclaimer.** This app, its docs and its game data were built with AI coding agents (agentic coding). Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
+
 Pick a stage. Let APT place your squad for you, or place it yourself. Then share the setup as a link or seed, or save a setup card as a picture.
 
 ![APT simple view: stage 1-7 with a suggested squad and an operator card open](docs/simple-view.png)
