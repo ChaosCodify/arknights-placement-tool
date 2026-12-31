@@ -1,12 +1,14 @@
 # APT — Arknights Placement Tool
 
+![Arknights Placement Tool banner](docs/banner.png)
+
 **[Open the live app →](https://chaoscodify.github.io/arknights-placement-tool/)** · [Source on GitHub](https://github.com/ChaosCodify/arknights-placement-tool) · Free · No account · Works on phone and desktop
 
 > **Agentic-coded disclaimer.** This app, its docs and its game data were built with AI coding agents (agentic coding). Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
 
 Pick a stage. Let APT place your squad for you, or place it yourself. Then share the setup as a link or seed, or save a setup card as a picture.
 
-![APT simple view: stage 1-7 with a suggested squad and an operator card open](docs/simple-view.png)
+![APT simple view: stage 1-7 with a suggested squad and an operator card open](docs/simple-view-2026-12-31-1411.png)
 
 ## What it does
 
@@ -26,13 +28,13 @@ Pick a stage. Let APT place your squad for you, or place it yourself. Then share
 5. **Share it.** Press **Copy link**, or copy the seed from the **⋯** menu. Paste either one into the Seed box to load it again.
 6. **Save it.** Press **Save image** to get the setup card.
 
-![Technical view: map with numbered markers, roster and routes](docs/technical-view.png)
+![Technical view: map with numbered markers, roster and routes](docs/technical-view-2026-12-31-1411.png)
 
 ## Themes
 
 Pick a theme from the **Theme** button. Day is the default. The picker has all 16 home screen themes from the wiki, plus Lone Trail and Christmas. Both views keep the same choice.
 
-![Simple view in the Lone Trail theme](docs/lone-trail.png)
+![Simple view in the Lone Trail theme](docs/lone-trail-2026-12-31-1411.png)
 
 ## Seeds and links
 
@@ -78,6 +80,12 @@ A GitHub Actions workflow rebuilds the data every Monday at 05:00 UTC and commit
 - Scores are relative to the stage: 100 means the best tile for that operator or role on that map. They are not a win chance.
 - The planner does not simulate combat. Route lines and enemy reach are close guides. Talents, SP timing, summons and mode rules are not modelled.
 - Newer content with no English name yet stays in Chinese or shows a file label.
+
+## Docs files
+
+Screenshots in `docs/` carry the date and minute they were taken, for example `simple-view-2026-12-31-1411.png`. That way old shots stay and new ones do not overwrite them. `docs/banner.png` is the 1200×630 link preview image used by the Open Graph and Twitter tags. To show the same image on GitHub, upload `docs/banner.png` in the repository settings under Social preview.
+
+The icon is `icon.svg`, with PNG copies `icon-192.png`, `icon-512.png` and `apple-touch-icon.png`, plus `favicon.ico` and `site.webmanifest`. Both views link to them.
 
 ## License
 
