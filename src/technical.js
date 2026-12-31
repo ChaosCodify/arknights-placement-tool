@@ -60,7 +60,7 @@ const rolePill = (role, extra = '') => `<span class="role-pill ${role}">${extra 
 const classAbbr = (op) => CLASS_ABBR[op.className] || String(op.className || '?').slice(0, 2).toUpperCase();
 const nl2br = (s) => esc(s || '').replace(/\n/g, '<br>');
 
-const fileDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fileDate = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
 
 function debounce(fn, ms) {
   let timer = null;

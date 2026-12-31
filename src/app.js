@@ -21,7 +21,7 @@ const ROLE_COLORS = { lane: '#ffb224', healer: '#2ee6a6', dps: '#ff6b9d' };
 const ROUTE_COLORS = ['#ffa24a', '#3fd0b0', '#ff8fc7', '#c8e06a', '#c39bff', '#ffd166', '#7fe0a8', '#ff7a7a', '#e8c47a', '#e6a8ff'];
 const FACING_LABELS = ['Right', 'Down', 'Left', 'Up'];
 const FACING_ARROWS = ['→', '↓', '←', '↑'];
-const fileDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fileDate = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
 const CELL = 64, PAD_L = 34, PAD_T = 30, PAD_R = 10, PAD_B = 10;
 
 const state = {
