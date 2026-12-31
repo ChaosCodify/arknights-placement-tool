@@ -8,7 +8,7 @@
 
 Pick a stage. Let APT place your squad for you, or place it yourself. Then share the setup as a link or seed, or save a setup card as a picture.
 
-![APT simple view: stage 1-7 with a suggested squad and an operator card open](docs/simple-view-2026-12-31-1411.png)
+![APT simple view: stage 1-7 with a suggested squad and an operator card open](docs/simple-view-2026-12-31-1428.png)
 
 ## What it does
 
@@ -28,13 +28,13 @@ Pick a stage. Let APT place your squad for you, or place it yourself. Then share
 5. **Share it.** Press **Copy link**, or copy the seed from the **⋯** menu. Paste either one into the Seed box to load it again.
 6. **Save it.** Press **Save image** to get the setup card.
 
-![Technical view: map with numbered markers, roster and routes](docs/technical-view-2026-12-31-1411.png)
+![Technical view: map with numbered markers, roster and routes](docs/technical-view-2026-12-31-1428.png)
 
 ## Themes
 
 Pick a theme from the **Theme** button. Day is the default. The picker has all 16 home screen themes from the wiki, plus Lone Trail and Christmas. Both views keep the same choice.
 
-![Simple view in the Lone Trail theme](docs/lone-trail-2026-12-31-1419.png)
+![Simple view in the Lone Trail theme](docs/lone-trail-2026-12-31-1428.png)
 
 ## Seeds and links
 
