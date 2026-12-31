@@ -826,6 +826,12 @@ function stageOptionLabel(s, withGroup = false) {
   return withGroup ? `${name} · ${s.group}` : name;
 }
 
+// Enter on the search box: an exact code ("1-7", "TR-EX-1") wins, else the first match.
+function searchPick(stages = filteredStages()) {
+  const q = state.stageQuery.trim().toLowerCase();
+  return stages.find((s) => String(s.code || '').toLowerCase() === q) || stages[0] || null;
+}
+
 function stageOptionsHtml(stages = filteredStages()) {
   if (!stages.length) return '<option value="" disabled selected>No stages match</option>';
   const q = state.stageQuery.trim();
@@ -858,14 +864,13 @@ function renderControls() {
   const groupMenu = D.categories.map((cat) => ({ cat, groups: D.groups.filter((g) => g.category === cat.id) })).filter((x) => x.groups.length);
   const stages = filteredStages();
   const curGroup = state.groupId && state.groupId !== 'all' ? state.groupId : (st.groupId || '');
-  const shownStages = (state.stageQuery || '').trim() ? stages : D.index.filter((s) => s.groupId === curGroup);
+  const shownStages = stages;
   const groups = currentGroups().groups;
   const oneOp = D.opMap[state.oneOp];
   const oneRange = oneOp ? chooseRangeId(oneOp, D.ranges, state.rangeByOp[oneOp.id]) : null;
   const rosterHtml = state.mode === 'roster' ? `
     <div class="control-row" style="margin-top:10px">
       <span class="slot-count grow">${state.roster.length} of ${limit} slots used</span>
-      <button class="btn small" type="button" data-action="add-op" ${state.roster.length >= limit ? 'disabled title="Roster is full for this stage"' : ''}>+ Add operator</button>
     </div>
     ${state.roster.length ? `<div class="roster-list">
       ${state.roster.map((id) => {
@@ -901,14 +906,14 @@ function renderControls() {
         <select id="ch-select" aria-label="Chapter">
           ${groupMenu.map(({ cat, groups: gs }) => `<optgroup label="${attr(cat.name)}">${gs.map((g) => `<option value="${attr(g.id)}" ${curGroup === g.id ? 'selected' : ''}>${esc(g.name)} (${g.count})</option>`).join('')}</optgroup>`).join('')}
         </select>
-        <select id="num-select" aria-label="Stage">${stageOptionsHtml(shownStages.length ? shownStages : D.index.filter((s) => s.groupId === curGroup))}</select>
+        <select id="num-select" aria-label="Stage">${stageOptionsHtml(shownStages)}</select>
       </div>
       <input id="stage-find" class="side-input" type="search" placeholder="Search: TR-EX-1, 1-7, or a name" aria-label="Search stages by code or name" value="${attr(state.stageQuery)}" autocomplete="off">
       <div class="seed-row">
         <input id="seed-quick" class="side-input" type="text" placeholder="Seed" aria-label="Paste a seed or share link" spellcheck="false" autocomplete="off">
         <button class="ed-btn" type="button" data-action="seed-quick-load" title="Load this seed">Load</button>
       </div>
-      <div class="side-meta stage-meta-line"><span>Showing <strong>${shownStages.length || D.index.length}</strong> of ${D.index.length}</span><span>${esc(st.code || st.group || '')}</span></div>
+      <div class="side-meta stage-meta-line"><span>Showing <strong>${shownStages.length}</strong> of ${D.index.length}</span><span>${esc(st.code || st.group || '')}</span></div>
       ${state.stageQuery ? '<button class="side-clear" type="button" data-action="stage-find-clear">Clear search</button>' : ''}
     </div>
 
@@ -1482,9 +1487,9 @@ function selectManualOp(opId, { toggle = false } = {}) {
 
 // Right-click / long-press menu for squad bar portraits and map badges.
 function openSquadContextMenu(el, x, y) {
-  if (state.view || state.mode !== 'manual') return;
+  if (state.view || state.mode !== 'manual') return false;
   const opId = el.dataset.techSquadOp || el.dataset.manualId;
-  if (!opId || !D.opMap[opId]) return;
+  if (!opId || !D.opMap[opId]) return false;
   const placed = getManual().some((p) => p.opId === opId);
   const items = placed
     ? [
@@ -1498,7 +1503,7 @@ function openSquadContextMenu(el, x, y) {
         null,
         { key: 'remove', label: 'Remove from squad', danger: true },
       ];
-  showMenu(items, x, y, (key) => {
+  return showMenu(items, x, y, (key) => {
     if (key === 'edit') selectManualOp(opId);
     else if (key === 'retreat') removeManual(opId);
     else if (key === 'place') armManualOp(opId);
@@ -3314,7 +3319,7 @@ async function onClick(e) {
     case 'stage-search-go': {
       const list = filteredStages();
       if (!list.length) { toast('No stage matches that search. Try a code like 1-7 or part of a stage name.'); break; }
-      const pickStage = list.find((s) => s.id !== state.stageId) || list[0];
+      const pickStage = searchPick(list);
       state.groupId = pickStage.groupId;
       await switchStage(pickStage.id);
       break;
@@ -3482,8 +3487,7 @@ function onKeydown(e) {
     e.preventDefault();
     $('[data-action="stage-search-go"]')?.click();
     if (!$('[data-action="stage-search-go"]')) {
-      const list = filteredStages();
-      const pick = list.find((s) => s.id !== state.stageId) || list[0];
+      const pick = searchPick();
       if (pick) { state.groupId = pick.groupId; switchStage(pick.id); }
       else toast('No stage matches that search. Try a code like 1-7 or part of a stage name.');
     }

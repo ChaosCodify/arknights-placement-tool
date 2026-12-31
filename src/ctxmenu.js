@@ -26,9 +26,10 @@ function ensure() {
   document.addEventListener('pointerdown', (e) => {
     if (menu && !menu.hidden && !e.target.closest('#ctx-menu')) hideMenu();
   }, true);
+  // Capture phase, so the app's own Escape handling does not also run (it would clear the selection).
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && menu && !menu.hidden) { e.stopPropagation(); hideMenu(); }
-  });
+    if (e.key === 'Escape' && menu && !menu.hidden) { e.stopImmediatePropagation(); e.preventDefault(); hideMenu(); }
+  }, true);
   window.addEventListener('resize', hideMenu);
   return menu;
 }
@@ -53,6 +54,7 @@ export function showMenu(items, x, y, pick) {
   const maxY = Math.max(8, window.innerHeight - h - 8);
   m.style.left = `${Math.min(Math.max(8, x), maxX)}px`;
   m.style.top = `${Math.min(Math.max(8, y), maxY)}px`;
+  return true;
 }
 
 // Open a menu on right-click or a touch long-press for elements that match selector.
@@ -65,14 +67,15 @@ export function bindContextMenu(root, selector, open) {
   root.addEventListener('contextmenu', (e) => {
     const el = e.target.closest(selector);
     if (!el) return;
-    e.preventDefault();
     let x = e.clientX, y = e.clientY;
     if (!x && !y) {
       const r = el.getBoundingClientRect();
       x = r.left; y = r.bottom;
     }
     hideMenu();
-    open(el, x, y);
+    // Keep the browser menu when our menu did not open (for example in view-only mode).
+    if (!open(el, x, y)) return;
+    e.preventDefault();
   });
 
   root.addEventListener('pointerdown', (e) => {
@@ -84,9 +87,9 @@ export function bindContextMenu(root, selector, open) {
     clearTimeout(pressTimer);
     pressTimer = setTimeout(() => {
       pressTimer = null;
-      justPressed = true;
       hideMenu();
-      open(el, sx, sy);
+      if (!open(el, sx, sy)) return;
+      justPressed = true;
     }, LONG_PRESS_MS);
   });
 

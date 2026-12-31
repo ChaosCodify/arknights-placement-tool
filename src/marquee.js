@@ -3,7 +3,7 @@
 
 export const MARQUEE_SEL = [
   '.p-name', '.op-chip-name', '.pin-name', '.pick-main strong', '.op-name', '.quick-op-name', '.view-main strong', '.editor-name', '.stage-btn-name',
-  '.picker-name', '.view-main strong', '.editor-name', '.stage-btn-name',
+  '.picker-name',
 ].join(', ');
 
 export function initMarquees(root = document) {

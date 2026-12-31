@@ -27,7 +27,7 @@ html{overflow-x:hidden}
 .side-kicker,.block-kicker,.drawer-kicker{margin:0 0 var(--s2);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text)}
 .side-block>*+*,.control-block>*+*,.drawer-block>*+*{margin-top:var(--s1)}
 .stage-picks{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);gap:var(--s1)}
-.stage-picks select,.side-input,.seed-row input,.selected-row select{width:100%;min-width:0;min-height:var(--h);padding:0 8px;background:var(--field-bg,var(--panel-2));color:var(--text);border:1px solid var(--line);font:inherit;font-size:13px}
+.stage-picks select,.side-input,.seed-row input,.selected-row select{width:100%;min-width:0;min-height:var(--h);height:var(--h);padding:0 8px;background:var(--field-bg,var(--panel-2));color:var(--text);border:1px solid var(--line);font:inherit;font-size:13px}
 .seed-row,.side-row{display:flex;gap:var(--s1);flex-wrap:nowrap;align-items:center}
 .seed-row .side-input,.side-row .grow{flex:1 1 auto;min-width:0}
 .ed-btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--h);padding:0 12px;background:var(--btn-bg,var(--panel-2));color:var(--text);border:1px solid var(--line);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
@@ -140,3 +140,20 @@ html[data-theme="lone-trail"]{--on-accent:#000000}
 .ctx-item.danger{color:var(--red)}
 .ctx-sep{height:1px;background:var(--line)}
 @media(max-width:640px){.ctx-item{min-height:44px}}
+
+/* one menu size in both views: sidebar controls keep the same box, scaled by screen size */
+:root{--menu-h:36px}
+@media(max-width:640px){:root{--menu-h:40px}}
+.side .btn,.controls .btn,.side .ed-btn,.controls .ed-btn,.side select,.controls select,.side .side-input,.controls .side-input,.side .mode-switch button,.controls .mode-switch button{
+  height:var(--menu-h);min-height:var(--menu-h)
+}
+/* side menu columns scroll without a scrollbar strip, so inputs are the same width in both views */
+.side,.controls.panel{scrollbar-width:none}
+.side::-webkit-scrollbar,.controls.panel::-webkit-scrollbar{width:0;height:0}
+/* narrow screens: both pages keep the same page scrollbar gutter, so the menu is the same width */
+@media(max-width:940px){html{scrollbar-gutter:stable}}
+/* tablet widths: simple stacks the same way as technical, so the menu keeps one width */
+@media(min-width:641px) and (max-width:940px){
+  .app-body{flex-direction:column}
+  .app .side{width:auto;flex:0 0 auto;max-height:none;overflow:visible;border-right:0;border-bottom:var(--edge)}
+}

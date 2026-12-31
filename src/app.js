@@ -348,9 +348,9 @@ function onPortraitClick(opId) {
 
 // Right-click / long-press menu for squad bar portraits and map badges.
 function openSquadContextMenu(el, x, y) {
-  if (state.view) return;
+  if (state.view) return false;
   const opId = el.dataset.squadOp || el.dataset.op;
-  if (!opId || !D.opMap[opId]) return;
+  if (!opId || !D.opMap[opId]) return false;
   const placed = getPlacements().some((p) => p.opId === opId);
   const items = placed
     ? [
@@ -364,7 +364,7 @@ function openSquadContextMenu(el, x, y) {
         null,
         { key: 'remove', label: 'Remove from squad', danger: true },
       ];
-  showMenu(items, x, y, (key) => {
+  return showMenu(items, x, y, (key) => {
     if (key === 'edit') selectOp(opId);
     else if (key === 'retreat') removePlacement(opId);
     else if (key === 'place') onPortraitClick(opId);
@@ -658,14 +658,14 @@ function renderControls() {
         <select id="ch-select" aria-label="Chapter">
           ${groupMenu.map(({ cat, groups }) => `<optgroup label="${attr(cat.name)}">${groups.map((g) => `<option value="${attr(g.id)}" ${state.groupId === g.id ? 'selected' : ''}>${esc(g.name)} (${g.count})</option>`).join('')}</optgroup>`).join('')}
         </select>
-        <select id="num-select" aria-label="Stage">${stageOptionsFor(stages.length ? stages : D.index.filter((s) => s.groupId === state.groupId))}</select>
+        <select id="num-select" aria-label="Stage">${stageOptionsFor(stages)}</select>
       </div>
       <input id="stage-find" class="side-input" type="search" placeholder="Search: TR-EX-1, 1-7, or a name" aria-label="Search stages by code or name" value="${attr(state.stageQuery)}" autocomplete="off">
       <div class="seed-row">
         <input id="seed-quick" class="side-input" type="text" placeholder="Seed" aria-label="Paste a seed or share link" spellcheck="false" autocomplete="off">
         <button class="ed-btn" type="button" data-action="seed-quick-load" title="Load this seed">Load</button>
       </div>
-      <div class="side-meta"><span>Showing <strong>${stages.length || D.index.filter((s) => s.groupId === state.groupId).length}</strong> of ${D.index.length}</span><span>${esc(st.code || '')}</span></div>
+      <div class="side-meta"><span>Showing <strong>${stages.length}</strong> of ${D.index.length}</span><span>${esc(st.code || '')}</span></div>
       ${q ? '<button class="side-clear" type="button" data-action="stage-find-clear">Clear search</button>' : ''}
     </div>
     <div class="side-block">
@@ -837,7 +837,7 @@ function renderMarkers() {
     (state.onePlan || []).forEach((p, i) => {
       const op = D.opMap[p.opId];
       if (!op) return;
-      html += `<button class="pin-chip ${i === state.oneSel ? 'selected' : ''}" type="button" data-one-idx="${i}" style="left:${px(p.tile.c)};top:${py(p.tile.r)}" title="${attr(operatorDisplayName(op))}" aria-label="${attr(`${operatorDisplayName(op)}, tile ${tileRef(p.tile.r, p.tile.c)}`)}"><span class="pin-rank">${i + 1}</span><span class="pin-name">${esc(opChipName(op, operatorDisplayName(op)))}</span></button>`;
+      html += `<button class="pin-chip ${i === state.oneSel ? 'selected' : ''}" type="button" data-one-idx="${i}" style="left:${px(p.tile.c)};top:${py(p.tile.r)}" title="${attr(op.nameEn || op.name || op.nameZh || op.id)}" aria-label="${attr(`${op.nameEn || op.name || op.nameZh || op.id}, tile ${tileRef(p.tile.r, p.tile.c)}`)}"><span class="pin-rank">${i + 1}</span><span class="pin-name">${esc(opChipName(op, operatorDisplayName(op)))}</span></button>`;
     });
     el.innerHTML = html;
     return;
@@ -848,7 +848,7 @@ function renderMarkers() {
     if (!op) return;
     const role = classifyOperator(op, D.ranges);
     const f = p.facing || 0;
-    html += `<button class="op-chip ${state.selected === p.opId ? 'selected' : ''}" type="button" data-op="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" title="${attr(operatorDisplayName(op))}" aria-label="${attr(`${operatorDisplayName(op)}, deploy step ${i + 1}, facing ${FACING_LABELS[f]}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(opChipName(op, operatorDisplayName(op)))}</span><svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg></button>`;
+    html += `<button class="op-chip ${state.selected === p.opId ? 'selected' : ''}" type="button" data-op="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" title="${attr(op.nameEn || op.name || op.nameZh || op.id)}" aria-label="${attr(`${op.nameEn || op.name || op.nameZh || op.id}, deploy step ${i + 1}, facing ${FACING_LABELS[f]}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(opChipName(op, operatorDisplayName(op)))}</span><svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg></button>`;
   });
   if (!state.view && state.armed && state.showPins) {
     pinsFor(state.armed).forEach((p, i) => {
@@ -1890,7 +1890,10 @@ function onKeydown(e) {
   if (e.key === 'Enter' && e.target?.id === 'stage-find') {
     e.preventDefault();
     const q = String(e.target.value || '').trim();
-    const match = q ? D.index.find((s) => matchStageQuery(s, q)) : null;
+    const low = q.toLowerCase();
+    const matches = q ? D.index.filter((s) => matchStageQuery(s, q)) : [];
+    // An exact code ("1-7", "TR-EX-1") wins, else the first match.
+    const match = matches.find((s) => String(s.code || '').toLowerCase() === low) || matches[0] || null;
     if (match) switchStage(match.id);
     return;
   }

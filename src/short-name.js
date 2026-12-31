@@ -78,6 +78,13 @@ function originalNameIn(key) {
 export function chipName(name, max = MAX_CHIP_CHARS) {
   const full = String(name || '').trim().replace(/\s+/g, ' ');
   if (full.length <= max) return full;
+  // "Reserve Operator - Medic" and "Reserve Operator - Melee" must not share one label.
+  const reserve = /^reserve operator\s*-\s*(.+)$/i.exec(full);
+  if (reserve) {
+    const cls = reserve[1].trim();
+    const withCls = `Res. ${cls}`;
+    return withCls.length <= max ? withCls : `Res. ${cls.slice(0, 4)}.`;
+  }
   // Split on spaces, slashes and full stops. Keep hyphens inside a word ("Nine-Colored").
   const words = full.replace(/\./g, '. ').split(/[\s/]+/).filter((w) => /\p{L}/u.test(w)).filter((w) => w.toLowerCase() !== 'the');
   if (!words.length) return full;
