@@ -87,6 +87,8 @@ Screenshots in `docs/` carry the date and minute they were taken, for example `s
 
 The icon is `icon.svg`, with PNG copies `icon-192.png`, `icon-512.png` and `apple-touch-icon.png`, plus `favicon.ico` and `site.webmanifest`. Both views link to them.
 
+**Tip link (optional).** `site-config.js` has a `tipUrl` setting. Set it to a full `https://` link and both views show a small "Say thanks" link at the bottom, next to `(tip jar: thanks only. Not needed to keep the tool up.)`. Leave it empty to hide the link. The tool is free and needs no money to run; the link is only a thank-you.
+
 ## License
 
 APT's code and docs are licensed under the **GNU Affero General Public License v3.0**. See [LICENSE](LICENSE). You can use, change and host it. If you host a changed version, you must publish its source under the same license.

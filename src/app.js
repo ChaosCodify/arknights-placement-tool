@@ -2136,9 +2136,22 @@ async function boot() {
   getSquad();
   bindEvents();
   renderAll();
+  const cfg = window.SITE_CONFIG || {};
+  const foot = $('#site-foot');
   const footLink = $('#site-foot .foot-link');
-  const repo = (window.SITE_CONFIG || {}).repoUrl;
-  if (footLink && repo) footLink.href = `${repo.replace(/\/$/, '')}#readme`;
+  if (footLink && cfg.repoUrl) footLink.href = `${cfg.repoUrl.replace(/\/$/, '')}#readme`;
+  if (foot && /^https?:\/\//i.test(cfg.tipUrl || '')) {
+    const tip = document.createElement('span');
+    tip.className = 'foot-tip';
+    const a = document.createElement('a');
+    a.className = 'foot-link';
+    a.href = cfg.tipUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'Say thanks';
+    tip.append(a, ' (tip jar: thanks only. Not needed to keep the tool up.)');
+    foot.insertBefore(tip, foot.lastElementChild);
+  }
 }
 
 boot();
