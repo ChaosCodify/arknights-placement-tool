@@ -19,7 +19,7 @@
   button { cursor: pointer; }
   .hidden { display: none !important; }
 
-  .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+  .app { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
 
   /* ---- shared topbar pieces ---- */
   .topbar {
@@ -44,7 +44,7 @@
   }
 
   /* ---- body ---- */
-  .app-body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
+  .app-body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; overflow: hidden; }
   .side {
     background: #fff; border-right: 1px solid #d3dce4;
     padding: 12px 12px 16px;
@@ -69,7 +69,7 @@
   .btn.primary:hover { background: #0c74b0; }
 
   /* ---- map area ---- */
-  .map-stage { display: flex; flex-direction: column; min-width: 0; padding: 10px 14px 12px; }
+  .map-stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; padding: 10px 14px 12px; }
   .map-toolbar { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
   .chip {
     padding: 6px 12px; background: #fff; border: 1px solid #c3ced9; font-size: 13px;
@@ -172,7 +172,7 @@
   .tag.ranged { border-color: #e7a6bb; color: #9c2a52; background: #fff0f5; }
   .tag.placed { color: #44515f; background: #eef3f7; }
 
-  .map-frame { background: #171b26; padding: 12px 12px 8px; display: flex; flex-direction: column; }
+  .map-frame { background: #171b26; padding: 12px 12px 8px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .map-legend { font-size: 11px; color: #9fb0c0; display: flex; gap: 12px; padding: 2px 2px 8px; }
   .legend-sw { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
   .grid-wrap { display: grid; grid-template-columns: 18px 1fr; grid-template-rows: 18px 1fr; gap: 4px; flex: 1; min-height: 0; }
@@ -192,7 +192,8 @@
   .scroll-hint { height: 8px; margin: 6px 0 0; background: linear-gradient(90deg, #9fb0c0 0 55%, #2b3346 55% 100%); }
 
   @media (max-width: 860px) {
-    .app-body { grid-template-columns: 1fr; }
+    .app { height: auto; min-height: 100vh; }
+    .app-body { grid-template-columns: 1fr; overflow: visible; }
     .side { border-right: 0; border-bottom: 1px solid #d3dce4; }
     .map-wrap { min-height: 320px; }
   }
