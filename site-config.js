@@ -5,5 +5,5 @@
 // When it is set, "Suggest an edit" gets an "Open GitHub issue" button.
 // Leave it empty to keep the copy-note / download-note workflow only.
 window.SITE_CONFIG = {
-  repoUrl: "https://github.com/ChaosCodify/arknights-stage-planner",
+  repoUrl: "https://github.com/ChaosCodify/arknights-placement-tool",
 };
