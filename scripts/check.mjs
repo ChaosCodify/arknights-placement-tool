@@ -108,7 +108,7 @@ function checkPlan(stage, plan, label, { single = false, expectedOps = null } = 
 }
 
 // ---- 1. Data checks ----
-console.log('Stagewise checks');
+console.log('Arknights Placement Tool checks');
 console.log('Data:', JSON.stringify(meta.counts));
 assert(ops.length === meta.counts.operators, 'operator count differs from meta.json');
 assert(indexData.stages.length === meta.counts.stages, 'stage count differs from meta.json');
@@ -298,5 +298,5 @@ const silver = ops.find((o) => o.id === 'char_172_svrash');
   for (const p of one2.groups.dps) console.log(`  #${p.rank} @ (${p.tile.r},${p.tile.c}) score ${p.score} — ${p.shortReason}`);
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED.` : '\nAll Stagewise checks passed.');
+console.log(failures ? `\n${failures} check(s) FAILED.` : '\nAll Arknights Placement Tool checks passed.');
 process.exit(failures ? 1 : 0);

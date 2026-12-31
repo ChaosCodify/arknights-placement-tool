@@ -1,8 +1,12 @@
-# Stagewise
+# Arknights Placement Tool
 
-**An AFK-first Arknights stage placement wiki.** Pick a stage and a team (or one operator), see the map, and get suggested tiles with a score and a plain-language reason. Or switch to **Manual** and build your own setup: place operators on the map, set deploy order and optional times, share it with a link or seed, and save it as a PNG.
+**APT — Arknights Placement Tool.** A minimal Arknights strat sharer. Pick a stage, place your squad on the map, drag each operator to set facing, reorder deployment, and share the setup with a link. The default screen uses the same layout as the technical view, with less on it: a left panel with two small stage bars (chapter, then stage), a stage search box and a **Seed** box, the map with the squad bar under it. **Suggest** places the squad for you using the same placement logic. A **Technical View** button opens the full wiki view with scores, reasons, waves, intel and every tool; the Technical view has a **Simple view** button back. Both views read and write the same swap/setup data and the same URL hash, so toggling keeps the stage, squad, placements, facing, order and notes.
 
-Stagewise is a standalone static site. It has no backend, no account system and no build-time dependencies. The trimmed game data lives in `data/` (about 97 MB), so the site works offline after one build and makes no network calls after the page loads.
+Arknights Placement Tool is a standalone static site. It has no backend, no account system and no build-time dependencies. The trimmed game data lives in `data/` (about 97 MB), so the site works offline after one build and makes no network calls after the page loads.
+
+## Update the stage data
+
+`node scripts/build-data.mjs` downloads the newest game data from the two public GitHub repos and rewrites `data/`. A GitHub Actions workflow, `.github/workflows/update-data.yml`, runs that build every Monday at 05:00 UTC (and on manual dispatch). It runs the checks, writes the new `data/` back to the repository, and lists new stages in the run summary. A deployed copy (for example on Freebuff Sites) still needs a deploy after the workflow commits new data.
 
 ## Run it
 
@@ -65,60 +69,50 @@ Notes on names and gaps:
 
 Older event files use number enums for buildable and passable tiles and the number `0` for spawn actions; newer files use strings such as `MELEE` and `SPAWN`. The build reads both forms.
 
-## Use it without knowing the game data
+## Use it
 
-1. **Pick a stage.** Use the **Section and group** list, the **Stage** list, or search for a code like `4-10` or `SL-7` and press Enter / Find. Search always covers every stage, even when another group is open. Groups are listed by category in access order, and event group names start with their release month.
-2. **Pick a team or one operator.** Roster mode splits the team into lane holders, healers and ranged damage. One-operator mode gives the three best tiles for one operator and lets you switch between the Elite 2 range and any skill range. The **Try the starter lineup** button loads six low-rarity operators: Fang, Cuora, Melantha, Kroos, Ansel and Lava.
-3. **Read the badges on the map.**
-   - `L1`, `L2`, … = lane holder on ground. The number is the pick order within the role.
-   - `H1`, … = healer on high ground.
-   - `R1`, … = ranged damage on high ground.
-   - A red dot with `!` marks the **last operator deployed** (the bait).
-   - The colored rounded squares show the selected operator's attack range. Dashed rings show the tiles that cover it, or the fighters it covers.
-4. **Click a badge or a suggestion card.** The right/bottom panel shows the score breakdown, the reasons, what covers the tile, what the tile covers, the operator's stats, the range shape and the AFK note.
-5. **Use the other tabs.** *Wave timeline* shows each route's spawns over time and a clickable spawn list; clicking a dot or row highlights that route and enemy on the map. *Stage intel* lists enemy types, their stats and traits, the threat-weight reasons, tile counts, limits and community tips.
+1. **Pick a stage** in the left panel: choose a chapter, then a stage. Or type a code or name in the search box (for example `TR-1`, `4-10` or `SL-7`); the chapter bar follows the match. Or paste a seed or share link in the **Seed** box; it loads the stage, squad, placements, order, facing, skills and notes.
+2. **Tap a portrait** in the squad bar, then **tap a tile**. Ground tiles take melee operators; high ground takes ranged operators. Tap **+** to add an operator to the squad.
+3. **Drag the placed operator** on the map to set facing (up, down, left or right). The range preview follows the facing. The facing arrow buttons also work.
+4. **Tap a placed operator** to open its small card: facing, **S1/S2/S3** skill, a short **note**, earlier/later order (◀ ▶), **Move** (tap a new tile) and **Retreat**. Retreat takes the operator off the map and back to the bench. Delete/Backspace also retreats the selected operator.
+5. **Drag portraits** in the squad bar (or use ◀ ▶ in the card) to change the full deploy order. Portraits show deploy order numbers.
+6. **Suggest** auto-places the squad in the planner's full deploy order (vanguards first, ground blockers, healers, ranged, bait last) and picks a facing that covers enemy routes.
+7. **Routes** (on by default) and **Enemy reach** (off by default) are the two map toggles. **Save image** exports a PNG.
+8. **Copy link** stores stage, squad, positions, facing, order and notes in the URL. A shared link opens in **view mode** with previous/next step buttons and **Edit a copy**.
+9. The **⋯** menu holds Waves, Stage intel, One-operator plan, Copy for AI, Load seed, Suggest an edit, Clear map and Clear squad. The **?** button gives short help.
+10. **Two views.** The **Technical View** button in the top bar opens `technical.html` (full details and tools). **Simple view** in its top bar returns to `index.html`. Each button keeps the current link data, including `view=1` in view mode, so a shared link can be toggled between both views. Copying a link from either view adds `view=1`, and the other view opens it read-only with the step bar and Edit a copy. The Technical view uses the same placement system as the simple view in Manual mode: name chips on the map, drag a chip to face it, tap a portrait then a tile to place, drag placed portraits to reorder, and the same editor card (facing, skill, note, earlier/later, Move, Retreat). It also has the **Suggest** button, the **+** operator picker and the **Archetypes might go here** pins. Roster and One operator modes keep their own panels.
+11. **Themes.** The **Theme** button in the simple top bar, and **Theme** in the Technical view, open a picker with the 16 Arknights home screen UI themes from the wiki (Day, Night, Misty City, Silverfrost, Siege, Flavors, Offerings of Oath, Poly Vision, Dahuang, Old Dream, Imagination, Destiny, Gathered Together, Envisioning, Reconstruction, Hunt), plus **Lone Trail** (the Lone Trail event look: warm paper, ink black, signal orange and a meteor trail) and **Christmas** (evergreen, gold and red, candy-cane bars, snow and a red toast). **Day** is the default: white cards, a sky-blue Store button and an orange line, like the classic in-game home screen. The choice is saved in this browser (`stagewise.theme.v1`) and both views use it. Names that are too long for their box scroll sideways. Links and setups do not change.
+
+Operators with alternate versions show as **Name 2**, **Name 3** (for example `Exusiai 2`, `Ch'en 3`). Map markers show the name, order number and facing arrow, not role badges.
 
 ### What the three suggestion types mean
 
-- **Lane holder:** ground tiles on or next to active enemy routes. Traffic is weighted by enemy count and threat. On-route positions count fully; adjacent positions count at most 45% because enemies walk past an adjacent blocker unless the tile is on their path. Chokepoints are de-duplicated by route geometry so several route records that walk the same cells do not inflate one tile's value. In roster mode, lane holders are sorted by durability, block count and AFK signal, then paired strongest-first with the highest-value tiles. Low-durability holders get the lower-value tiles.
-- **Healer:** high-ground tiles that cover assigned lane holders. Cover is 75% of the score; staying outside ranged enemy reach is 25%. If a safe tile exists that covers a fighter, unsafe tiles are not offered. If none exists, the best available tile is shown with a warning and a 25% penalty. A second healer gets less credit for fighters the first healer already covers.
+- **Ground blocker:** a ground operator with block. Not every ground operator blocks, so the planner only treats operators with block as blockers. Tiles are scored on or next to active enemy routes. Traffic is weighted by enemy count and threat. On-route positions count fully; adjacent positions count at most 45% because enemies walk past an adjacent blocker unless the tile is on their path. Chokepoints are de-duplicated by route geometry so several route records that walk the same cells do not inflate one tile's value. In roster mode, ground blockers are sorted by durability, block count and AFK signal, then paired strongest-first with the highest-value tiles. Low-durability blockers get the lower-value tiles.
+- **Healer:** high-ground tiles that cover assigned ground blockers. Cover is 75% of the score; staying outside ranged enemy reach is 25%. If a safe tile exists that covers a fighter, unsafe tiles are not offered. If none exists, the best available tile is shown with a warning and a 25% penalty. A second healer gets less credit for fighters the first healer already covers.
 - **Ranged damage:** high-ground tiles scored by how long enemies spend in the operator's range (55%), how many enemies are hit (35%), and whether ranged enemies can reach the tile (10%). Time is weighted by enemy threat, which rises for bosses, tanky units, ranged units, flyers, stealth units and fast units. Enemy travel assumes unblocked movement; blocking adds real time a tile would cover. If any safe tile reaches the route, only safe tiles are offered. Otherwise the best tile is shown with a 15% penalty and a warning.
 
 Scores are **relative**: 100 means the best available tile for that operator or role on this map. They are not a win probability and not comparable across different stages.
 
-### Manual setups
+### Setups, squad and sharing
 
-Switch the mode switch in step 2 to **Manual**. Manual mode is a free-form setup editor on the same map; the auto planner is skipped.
-
-- **Place operators.** Type in the **Search an operator to place** box in the left panel. With an empty box it shows the six starter operators. Click a result to arm it, then click a highlighted legal tile (ground for melee units, high ground for ranged units). On a computer you can also drag a result name straight onto a map tile to place it in one step. The armed operator's legal tiles glow, occupied tiles are excluded, and the stage deploy limit and ground/high-ground rules are enforced with a short message when a tile is not allowed. One placement per operator. Hover a glowing tile to preview the operator's range from that tile.
-- **See an operator on the map.** Click any placed row in the deploy list, a badge on the map, or a result marked **Placed** in the search list. The map highlights its range in the step colour and the right panel shows its coverage and enemy reach.
-- **Squad and bench.** A squad holds up to 12 operators (or the stage deploy limit when that is higher). The stage deploy limit is how many can be **on the map** at once; the rest wait on the **bench**. Press **+** on a search result to add an operator to the squad without placing them, then **Place** from the bench list to arm them. Placing an operator on the map adds them to the squad. **Retreat**, Delete and the list × take an operator off the map and back to the bench; **Clear map** moves everyone to the bench; **Clear squad** empties both. The squad order and bench are saved in this browser (`stagewise.squad.v1`), travel in the share seed/link (`q` field) and the AI brief, and show in the manual plan tab and the PNG export. The **?** button beside the counts opens a short help box with these rules, so the panel itself stays short. Trait and talent text is not in the game data of this build, so operators are listed by name, class and role; skill type (passive, auto or manual) is shown in the operator menu.
-- **Copy for AI.** The **Copy for AI** button (manual panel, manual plan tab and auto plan tab) copies a plain-text brief for brainstorming with another AI: stage numbers, an ASCII map, enemy routes, wave spawns, the deploy order with times, equipped skills and ranges, enemy reach for each placed tile, the squad and bench, and the seed and link. Ask for changes as tile (row, column), deploy step and time.
-- **Boxy look.** All panels, buttons, inputs, badges and map markers use sharp corners.
-- **Mini suggestions for the armed operator.** Numbered pins mark up to three quick-pick tiles for the operator you are arming:
-  - Lane holders and ranged damage use the same route-traffic, range-coverage, safety and threat scoring as the planner, run for that single operator on this map, with occupied tiles removed.
-  - Healers are scored by how many placed fighters (preferring lane holders) their range covers, plus a bonus for staying out of the estimated reach of ranged enemies.
-  - Pins are suggestions only. You can place anywhere legal; click a pin to accept it, or click any highlighted tile.
-- **Operator menu on the map.** Click a badge on the map (or a row in the deploy list) to select the operator and open an in-game-style menu next to it. The menu shows the operator, role, DP and block, and has:
-  - **Skill buttons:** compact **S1**, **S2**, **S3** buttons in one row, like the in-game skill icons. An operator always equips one skill; there is no "base" skill. New placements equip S1. Pick a skill to equip it for the setup and show its attack range on the map, in the insight panel, in the mini suggestions and in exports. Skills without their own range in the data keep the operator's Elite 2 base range. Under the buttons, the active skill shows its name, type (Passive · always on, Auto trigger or Manual tap) and short effect. The chosen skill is saved in the browser, the seed and the share link (as an optional fifth seed value, the skill index); older seeds that stored a range id still load and map to a matching skill.
-  - **Retreat (despawn · delete):** removes the operator from the map.
-  - **↑ / ↓ and ×:** move the operator in the deploy order, or close the menu. Esc or a click on an empty map tile also closes it. Delete still removes the selected operator.
-- **Select, delete, reorder.** Click a badge on the map or a row in the deploy list to select it. Click a selected badge's tile again to select the operator on it. Use ↑ / ↓ to change the deploy order, and ×, Delete or the menu Retreat to take an operator off the map (back to the bench). The last operator in the list gets the red `!` dot (the bait slot).
-- **Optional deploy times.** Each row has a small time field in seconds. A time is shown under the badge on the map and in the exported image. Times are labels only; they do not simulate DP income or enemy timing.
-- **Enemy paths stay visible.** Routes, route and enemy highlights, the reach overlay and the wave timeline all work in Manual mode. Routes can be toggled under the map; the timeline's route/enemy selection still highlights routes.
-- **Share.** **Copy share link** puts the stage and setup into the URL (`#stage=…&mode=manual&strat=SW1-…`); **Copy seed** copies the `SW1-…` code alone. **Load seed** accepts either a seed or a full Stagewise share link, including a link for another stage (that stage opens in Manual mode). Setups are also stored in this browser per stage (`localStorage`, key `stagewise.manual.v1`).
-- **Save image.** **Save PNG** / **Save image** draws the map, routes, reach overlay, selected range, badges, times and deploy order into a 2× PNG, with the share seed printed at the bottom.
-- **Colours.** Role and manual marker colours avoid blue and cyan (lane amber, healer teal, ranged rose, then violet, yellow, orange, lime, cream, red). High-ground tiles are muted violet and goals are teal, so marker boxes and range overlays stay distinct from tiles and enemy routes.
+- **Placement rules.** One placement per operator, one operator per tile. Ground operators need a ground tile, ranged operators need a high-ground tile. The stage deploy limit caps how many operators are on the map at once. The squad holds up to 12 operators (or the deploy limit if higher); the rest wait on the **bench**.
+- **Skills.** Each placed operator equips **S1**, **S2** or **S3** (S1 by default). The card shows the active skill name and type (Passive · always on, Auto trigger, Manual tap). A skill with its own range in the data shows that range on the map.
+- **Archetypes might go here.** When an operator is armed (not yet placed), this button shows up to three numbered pins: the planner's best tiles for that operator (single-operator run for ground blockers and ranged damage; healer coverage for medics). Tap a pin to place there, or tap any glowing legal tile.
+- **Notes.** One short note per placed operator. It is saved in the browser, the share link and seed, and shown in view mode when the operator's step is selected.
+- **Share link and seed.** Setups are saved per stage in this browser (`localStorage` keys `stagewise.manual.v2` and `stagewise.squad.v1`; older `stagewise.manual.v1` setups are read once). A seed is `SW1-` plus base64url JSON: `{v:2,s,p:[[opId,r,c,facing,skill,note?],…],q:[squad ids]}`. Facing is 0 right, 1 down, 2 left, 3 up. Copy link adds `view=1` so the link opens in view mode. Load seed accepts a seed or a full link and opens it in edit mode. Older v1 seeds still load.
+- **Copy for AI.** Copies a plain-text brief: stage numbers, ASCII map, routes, waves, the deploy order with facing, skill, range and note, the bench, enemy reach per placed tile, and the seed and link.
+- **One-operator plan** (in the ⋯ menu) shows the three best ranked tiles with the name on each tile. Change the operator with the portrait or **+**; **Squad** returns to the squad bar.
+- **Colours.** Role colours avoid blue and cyan: lane amber, healer teal, ranged rose. The order badge and the operator's card use the role colour. High-ground tiles are muted violet and goals are teal.
 
 ### Deploy order and the "last is the one that gets hit" rule
 
 - Vanguards go first so they generate DP; a Vanguard only takes the bait slot when no other non-healer can take it.
-- Then lane holders (by cost), healers, and ranged damage.
-- The **last** step is the bait. Enemy ranged units tend to aim at the last deployed operator in their reach. Stagewise picks the last operator from non-healers by:
+- Then ground blockers (by cost), healers, and ranged damage.
+- The **last** step is the bait. Enemy ranged units tend to aim at the last deployed operator in their reach. The tool picks the last operator from non-healers by:
   1. the most enemy ranged fire that can reach the tile,
   2. the shortest distance from the tile to the firing route,
   3. higher lane traffic, then the higher-scoring tile,
-  4. if no ranged enemy can reach your side, the lane holder closest to the enemy route and spawn gets the last slot.
+  4. if no ranged enemy can reach your side, the ground blocker closest to the enemy route and spawn gets the last slot.
 - Every step shows its DP cost. The order assumes you can afford each operator when you place them; it does not simulate DP income.
 
 ### AFK-first and outlier notes
@@ -141,7 +135,7 @@ Switch the mode switch in step 2 to **Manual**. Manual mode is a free-form setup
 
 ## Editing and hosting (wiki workflow)
 
-Stagewise is designed to be forked. All content is plain JSON, and the site is static.
+Arknights Placement Tool is designed to be forked. All content is plain JSON, and the site is static.
 
 ### Submit a note without touching code
 

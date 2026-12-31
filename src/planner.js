@@ -3,8 +3,8 @@
 // combat simulation: blocking, skills, targeting and player timing can change results.
 
 export const ROLE_INFO = {
-  lane: { key: 'lane', label: 'Lane holder', short: 'Lane', letter: 'L', color: '#ffb224', blurb: 'Blocks enemies on or next to their route.' },
-  healer: { key: 'healer', label: 'Healer', short: 'Heal', letter: 'H', color: '#2ee6a6', blurb: 'Covers lane holders and stays out of enemy reach.' },
+  lane: { key: 'lane', label: 'Ground blocker', short: 'Ground', letter: 'L', color: '#ffb224', blurb: 'Ground operator with block that stops enemies on or next to their route.' },
+  healer: { key: 'healer', label: 'Healer', short: 'Heal', letter: 'H', color: '#2ee6a6', blurb: 'Covers ground blockers and stays out of enemy reach.' },
   dps: { key: 'dps', label: 'Ranged damage', short: 'Ranged', letter: 'R', color: '#ff6b9d', blurb: 'High-ground tiles that cover enemy travel safely.' },
 };
 
@@ -417,7 +417,7 @@ function rankHealerTiles(ctx, op, rangeId, ranges, targets, anchors, excluded = 
     return {
       ...r, coverNorm, base, weighted, pct,
       breakdown: [
-        { key: 'cover', label: r.lanesMode ? 'Lane holders covered' : 'Route ground covered', value: round1(coverNorm), weight: 0.75 },
+        { key: 'cover', label: r.lanesMode ? 'Ground blockers covered' : 'Route ground covered', value: round1(coverNorm), weight: 0.75 },
         { key: 'safety', label: 'Outside enemy reach', value: r.safe ? 100 : 0, weight: 0.25 },
       ],
     };
@@ -434,10 +434,10 @@ function healerPlacement(ctx, op, row, rank, enemies) {
   if (lanesMode) {
     const names = row.coveredTargets.slice(0, 2).map((t) => t.opName).join(', ');
     short = row.safe
-      ? `Heals ${row.covered}/${row.totalTargets} lane holders (${names}). No ranged enemy reaches this tile.`
-      : `Heals ${row.covered}/${row.totalTargets} lane holders. This tile is in enemy reach.`;
+      ? `Heals ${row.covered}/${row.totalTargets} ground blockers (${names}). No ranged enemy reaches this tile.`
+      : `Heals ${row.covered}/${row.totalTargets} ground blockers. This tile is in enemy reach.`;
     why = makeWhy([
-      `The heal range covers ${row.covered} of ${row.totalTargets} suggested lane holder(s): ${names || 'none'}.`,
+      `The heal range covers ${row.covered} of ${row.totalTargets} suggested ground blocker(s): ${names || 'none'}.`,
       row.coveredTargets.some((t) => t.weight < row.coveredTargets.reduce((m, x) => Math.max(m, x.weight), 0))
         ? 'It also covers a lower-traffic lane tile, so it helps a second fighter without losing the main one.'
         : 'It covers the highest-traffic fighter available from this tile.',
@@ -451,7 +451,7 @@ function healerPlacement(ctx, op, row, rank, enemies) {
       ? `Covers ground tiles carrying ${fmt(row.pct)}% of weighted route traffic. No ranged enemy reaches this tile.`
       : `Covers ground tiles carrying ${fmt(row.pct)}% of weighted route traffic. This tile is in enemy reach.`;
     why = makeWhy([
-      'No lane holder is in this plan, so the healer score uses ground tiles on or next to enemy routes as the targets.',
+      'No ground blocker is in this plan, so the healer score uses ground tiles on or next to enemy routes as the targets.',
       `The heal range covers ${row.covered} route-side tile(s), about ${fmt(row.pct)}% of weighted route traffic from this tile.`,
       row.safe
         ? 'No ranged enemy can reach this tile, so it stays out of enemy reach.'
@@ -490,7 +490,7 @@ export function planStage({ stage, enemies, ranges, groups, rangeByOp = {}, sing
   // one role exists, so alternatives may target any candidate tile.
   const occupied = new Set();
 
-  // ----- Lane holders -----
+  // ----- Ground blockers (operators with block) -----
   let lanePlaced = [];
   if (ranks.lane.length) {
     if (!ctx.laneCandidates.length) {
@@ -532,7 +532,7 @@ export function planStage({ stage, enemies, ranges, groups, rangeByOp = {}, sing
                 : li.routeCount >= 2
                   ? `The tile touches ${li.routeCount} active routes, but only ${li.onRouteCount} crosses it. On-route tiles block; next-to-route tiles are backup.`
                   : li.onRoute
-                    ? 'The tile is on one active enemy route. A lane holder here blocks enemies directly.'
+                    ? 'The tile is on one active enemy route. A ground blocker here stops enemies directly.'
                     : 'The tile is next to one active enemy route, not on it. Use it only when no on-route tile is available or when reach matters.',
               `Durability fit ${fmt(fit)}/100: ${op.name} has ${op.stats.hp} HP and ${op.stats.def} DEF here. The heaviest enemy passing here has ${fmt(li.pressure, 0)} weighted ATK.`,
               coveredMix ? `Main enemy mix on these routes: ${coveredMix}.` : '',
@@ -553,7 +553,7 @@ export function planStage({ stage, enemies, ranges, groups, rangeByOp = {}, sing
         const opsSorted = [...ranks.lane].sort((a, b) => laneStrength(b.op) - laneStrength(a.op) || (a.op.stats.dp || 0) - (b.op.stats.dp || 0));
         for (let i = 0; i < opsSorted.length; i++) {
           if (i >= ctx.laneCandidates.length) {
-            warnings.push(`${opsSorted[i].op.name} was not placed: there are fewer ground tiles than lane holders.`);
+            warnings.push(`${opsSorted[i].op.name} was not placed: there are fewer ground tiles than ground blockers.`);
             continue;
           }
           const { op, rangeId } = opsSorted[i];
@@ -564,7 +564,7 @@ export function planStage({ stage, enemies, ranges, groups, rangeByOp = {}, sing
           const set = rangeTileIndices(op, ranges, rangeId, li.idx, ctx.w, ctx.h);
           const rank = i + 1;
           let trafficReason;
-          if (rank === 1) trafficReason = `${op.name} is the strongest lane holder in this roster (durability, block ${op.block}${op.className === 'Vanguard' ? ', and DP generation' : ''}), so it gets the highest-value tile.`;
+          if (rank === 1) trafficReason = `${op.name} is the strongest ground blocker in this roster (durability, block ${op.block}${op.className === 'Vanguard' ? ', and DP generation' : ''}), so it gets the highest-value tile.`;
           else trafficReason = `${op.name} is lane choice #${rank}, so it takes the next-best tile. Lower-value tiles go to lower-durability holders.`;
           const p = scorePlacement({
             role: 'lane', op, idx: li.idx, ctx, rangeId, rangeSet: set, score,
@@ -580,7 +580,7 @@ export function planStage({ stage, enemies, ranges, groups, rangeByOp = {}, sing
               li.onRouteCount >= 2
                 ? `${li.onRouteCount} active routes cross this tile, so one blocker covers several lanes.`
                 : li.onRoute
-                  ? 'The tile is on one active enemy route. A lane holder here blocks enemies directly.'
+                  ? 'The tile is on one active enemy route. A ground blocker here stops enemies directly.'
                   : 'The tile is next to an active enemy route, not on it. This is a fallback placement.',
               `Durability fit ${fmt(fit)}/100: ${op.stats.hp} HP and ${op.stats.def} DEF against the heaviest weighted enemy ATK here (${fmt(li.pressure, 0)}).`,
               `AFK signal: ${op.afk?.label}. ${op.afk?.reason || ''}`.trim(),
@@ -720,7 +720,7 @@ export function planStage({ stage, enemies, ranges, groups, rangeByOp = {}, sing
           : `Heals route-side ground tiles.${healers.length ? ` Also covered by ${healers.map((x) => x.opName).join(', ')}.` : ''}`;
       } else {
         const fighterNames = covers.filter((x) => x.role === 'lane').map((x) => x.opName);
-        p.coverSummary = `${fighterNames.length ? `Covers lane holder${fighterNames.length === 1 ? '' : 's'} ${fighterNames.join(', ')}.` : 'Covers enemy travel.'}${healers.length ? ` Healed by ${healers.map((x) => x.opName).join(', ')}.` : ' Not covered by a suggested healer.'}`;
+        p.coverSummary = `${fighterNames.length ? `Covers ground blocker${fighterNames.length === 1 ? '' : 's'} ${fighterNames.join(', ')}.` : 'Covers enemy travel.'}${healers.length ? ` Healed by ${healers.map((x) => x.opName).join(', ')}.` : ' Not covered by a suggested healer.'}`;
       }
     }
   }
@@ -758,7 +758,7 @@ function buildDeployOrder(ctx, primary) {
 
   // Bait: prefer a non-healer. Enemy ranged attacks tend to aim at the last
   // deployed operator in reach. Fire has first say, then distance to the firing
-  // route; without ranged enemies, the lane holder closest to the route goes last.
+  // route; without ranged enemies, the ground blocker closest to the route goes last.
   const nonHealers = details.filter((d) => d.p.role !== 'healer');
   const nonVanguard = nonHealers.filter((d) => !(d.p.role === 'lane' && d.p.profession === 'Vanguard'));
   // Keep Vanguards in the opening slots when some other non-healer can take the
@@ -814,10 +814,10 @@ function buildDeployOrder(ctx, primary) {
     } else if (p.role === 'lane') {
       const li = ctx.lane[p.idx];
       reason = p.rank === 1
-        ? `High-value lane holder. ${p.opName} takes the main lane at (${p.tile.r}, ${p.tile.c}) with ${fmt(li.raw, 1)} weighted passes. ${afkNote}`.trim()
-        : `Lane holder #${p.rank}. A lower-traffic tile at (${p.tile.r}, ${p.tile.c}) with ${fmt(li.raw, 1)} weighted passes. ${afkNote}`.trim();
+        ? `High-value ground blocker. ${p.opName} takes the main lane at (${p.tile.r}, ${p.tile.c}) with ${fmt(li.raw, 1)} weighted passes. ${afkNote}`.trim()
+        : `Ground blocker #${p.rank}. A lower-traffic tile at (${p.tile.r}, ${p.tile.c}) with ${fmt(li.raw, 1)} weighted passes. ${afkNote}`.trim();
     } else if (p.role === 'healer') {
-      reason = `Deploy after at least one lane holder, so the healer has someone to keep alive from the start. ${p.metrics?.safe ? 'This tile stays out of enemy reach.' : 'Warning: this tile is in enemy reach.'}`;
+      reason = `Deploy after at least one ground blocker, so the healer has someone to keep alive from the start. ${p.metrics?.safe ? 'This tile stays out of enemy reach.' : 'Warning: this tile is in enemy reach.'}`;
     } else {
       reason = `Deploy after the lane and healer are set. ${afkNote || 'Ranged damage is safe to add once the front line holds.'}`;
     }
@@ -832,9 +832,9 @@ function buildDeployOrder(ctx, primary) {
     const names = enemyMixText(ctx.fireByEnemy[last.p.idx], null, 2);
     baitReason = `Place last so enemy ranged attacks aim here. ${last.p.opName} at (${last.p.tile.r}, ${last.p.tile.c}) has the most enemy fire among non-healers (${last.fireEvents} ranged spawn(s)), and its tile is about ${fmt(last.fireDist, 1)} tiles from the nearest enemy firing path.`;
   } else if (last.p.role === 'lane') {
-    baitReason = `No ranged enemy can hit your operators on this stage. The last slot goes to ${last.p.opName}, the lane holder closest to the enemy route (${fmt(last.pathDist, 0)} tile(s) away). It takes first contact, so put it down last.`;
+    baitReason = `No ranged enemy can hit your operators on this stage. The last slot goes to ${last.p.opName}, the ground blocker closest to the enemy route (${fmt(last.pathDist, 0)} tile(s) away). It takes first contact, so put it down last.`;
   } else {
-    baitReason = `No ranged enemy can hit your back line and no lane holder is in this plan. ${last.p.opName} is last because its tile is closest to the enemy route (${fmt(last.pathDist, 0)} tile(s) away).`;
+    baitReason = `No ranged enemy can hit your back line and no ground blocker is in this plan. ${last.p.opName} is last because its tile is closest to the enemy route (${fmt(last.pathDist, 0)} tile(s) away).`;
   }
   makeStep(lastCopy, steps.length + 1, true, baitReason);
   return steps;

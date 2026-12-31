@@ -1146,7 +1146,7 @@ async function getLevelTree() {
     } catch { /* re-fetch */ }
   }
   try {
-    const headers = { 'User-Agent': 'Stagewise/0.2', Accept: 'application/vnd.github+json' };
+    const headers = { 'User-Agent': 'Arknights-Placement-Tool/0.2', Accept: 'application/vnd.github+json' };
     const root = JSON.parse(await fetchText(`${GH}/git/trees/master`, { headers }));
     const zh = root.tree?.find((x) => x.path === 'zh_CN' && x.type === 'tree');
     if (!zh) throw new Error('zh_CN subtree not found');

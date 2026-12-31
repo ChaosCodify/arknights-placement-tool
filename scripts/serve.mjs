@@ -41,6 +41,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Stagewise is running at http://localhost:${PORT}`);
+  console.log(`Arknights Placement Tool is running at http://localhost:${PORT}`);
   console.log(`Serving ${ROOT}`);
 });
