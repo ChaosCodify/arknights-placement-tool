@@ -2270,10 +2270,10 @@ const THEMES = [
   { id: 'envisioning', name: 'Envisioning', desc: 'Cream, burnt orange and teal.' },
   { id: 'reconstruction', name: 'Reconstruction', desc: 'Charcoal with lime-yellow marks.' },
   { id: 'hunt', name: 'Hunt', desc: 'Dark forest green with orange and lime.' },
-  { id: 'lone-trail', name: 'Lone Trail', desc: 'Warm paper, ink black, orange marks and a meteor trail.' },
+  { id: 'lone-trail', name: 'Lone Trail', desc: 'Rhine Lab concrete, cream panels, black HUD bars and orange, yellow and teal stripes.' },
   { id: 'christmas', name: 'Christmas', desc: 'Evergreen, gold and red. Candy-cane bars, snow and a red toast.' }
 ];
-const THEME_COLORS = { 'day': '#e9eef3', 'night': '#0b0e1c', 'misty-city': '#0f1210', 'silverfrost': '#e6eef4', 'siege': '#14100c', 'flavors': '#f2e8d7', 'offerings-of-oath': '#120e0d', 'poly-vision': '#0a0c12', 'dahuang': '#efe7d6', 'old-dream': '#f0e8f2', 'imagination': '#f6e2ee', 'destiny': '#0c0709', 'gathered-together': '#eaf2fb', 'envisioning': '#e9e6d6', 'reconstruction': '#101110', 'hunt': '#0b110c', 'lone-trail': '#f6efe2', 'christmas': '#06130e' };
+const THEME_COLORS = { 'day': '#e9eef3', 'night': '#0b0e1c', 'misty-city': '#0f1210', 'silverfrost': '#e6eef4', 'siege': '#14100c', 'flavors': '#f2e8d7', 'offerings-of-oath': '#120e0d', 'poly-vision': '#0a0c12', 'dahuang': '#efe7d6', 'old-dream': '#f0e8f2', 'imagination': '#f6e2ee', 'destiny': '#0c0709', 'gathered-together': '#eaf2fb', 'envisioning': '#e9e6d6', 'reconstruction': '#101110', 'hunt': '#0b110c', 'lone-trail': '#e8e4dc', 'christmas': '#06130e' };
 
 function currentTheme() {
   const t = document.documentElement.dataset.theme;

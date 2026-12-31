@@ -34,7 +34,7 @@ Pick a stage. Let APT place your squad for you, or place it yourself. Then share
 
 Pick a theme from the **Theme** button. Day is the default. The picker has all 16 home screen themes from the wiki, plus Lone Trail and Christmas. Both views keep the same choice.
 
-![Simple view in the Lone Trail theme](docs/lone-trail-2026-12-31-1411.png)
+![Simple view in the Lone Trail theme](docs/lone-trail-2026-12-31-1419.png)
 
 ## Seeds and links
 

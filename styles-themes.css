@@ -885,57 +885,64 @@ html[data-theme="hunt"] .map-stage {
 }
 html[data-theme="hunt"] .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: linear-gradient(90deg, #e08a3a, #9ed14a); pointer-events: none; }
 
-/* Lone Trail -------------------------------------------------------------- */
+/* Lone Trail: Rhine Lab concrete, cream panels, black HUD bars, orange, yellow and teal bars. */
 html[data-theme="lone-trail"] {
-  --bg: #f6efe2;
-  --panel: #fffaf0;
-  --panel-2: #f3ead8;
-  --panel-3: #eadfc9;
-  --line: #d3c5aa;
-  --line-soft: #e4d8c0;
-  --text: #201919;
-  --muted: #6b6259;
-  --muted-2: #93897c;
-  --amber: #f66620;
-  --amber-hi: #ff8a4d;
-  --on-accent: #fff7ee;
-  --green: #3f8f6a;
-  --red: #b33a2e;
-  --blue: #2f7f8c;
-  --rose: #b85a3c;
-  --violet: #7a6a9a;
-  --cyan: #f66620;
-  --chip-text: #f3f7fb;
+  --bg: #e8e4dc;
+  --panel: #f6f3ec;
+  --panel-2: #ebe7de;
+  --panel-3: #dcd7ca;
+  --line: #c3beb0;
+  --line-soft: #d8d4c8;
+  --text: #1d1c1a;
+  --muted: #5e5b54;
+  --muted-2: #87837a;
+  --amber: #e8641e;
+  --amber-hi: #ff7f3f;
+  --on-accent: #16130f;
+  --green: #3b8a6c;
+  --red: #ad3a2b;
+  --blue: #2a7f90;
+  --rose: #c25a3c;
+  --violet: #6f6596;
+  --cyan: #1e93b3;
+  --chip-text: #f4efe4;
   --ink: #0b1018;
-  --field-bg: #f3ead8;
-  --bar-bg: #fffaf0;
-  --surface: #f3ead8;
-  --surface-2: #eadfc9;
-  --float-bg: #fffaf0;
-  --btn-bg: #fffaf0;
-  --btn-hover: #eadfc9;
-  --row-hover: #eadfc9;
-  --row-bg: rgba(243, 234, 216, 0.82);
-  --well-a: rgba(255, 255, 255, .55);
-  --well-b: rgba(255, 255, 255, .78);
-  --head-bg: rgba(234, 223, 201, 0.45);
-  --chip-surface: rgba(243, 234, 216, 0.9);
-  --chip-bg: rgba(12, 18, 26, .94);
-  --topbar-bg: rgba(255, 250, 240, 0.93);
-  --panel-grad-a: rgba(255, 250, 240, 0.97);
-  --panel-grad-b: rgba(243, 234, 216, 0.97);
-  --toast-bg: #1c2632;
-  --toast-line: #3e5064;
-  --toast-text: #f2f6fb;
-  --line-hover: #a89c87;
-  --line-strong: #beb099;
+  --field-bg: #ebe7de;
+  --bar-bg: #f6f3ec;
+  --surface: #ebe7de;
+  --surface-2: #dcd7ca;
+  --float-bg: #f6f3ec;
+  --btn-bg: #f6f3ec;
+  --btn-hover: #dcd7ca;
+  --row-hover: #dcd7ca;
+  --row-bg: rgba(235, 231, 222, 0.82);
+  --well-a: rgba(255, 255, 255, .5);
+  --well-b: rgba(255, 255, 255, .75);
+  --head-bg: rgba(220, 215, 202, 0.45);
+  --chip-surface: rgba(235, 231, 222, 0.9);
+  --chip-bg: rgba(24, 22, 20, .94);
+  --topbar-bg: rgba(246, 243, 236, 0.93);
+  --panel-grad-a: rgba(246, 243, 236, 0.97);
+  --panel-grad-b: rgba(235, 231, 222, 0.97);
+  --toast-bg: #1b1a18;
+  --toast-line: #e8641e;
+  --toast-text: #f6f1e7;
+  --line-hover: #9d9789;
+  --line-strong: #b3ad9e;
 }
 html[data-theme="lone-trail"] body,
 html[data-theme="lone-trail"] .map-stage {
   background-color: var(--bg);
-  background-image: linear-gradient(118deg, transparent 0 62%, rgba(32, 25, 25, .16) 62% 62.3%, rgba(246, 102, 32, .7) 62.3% 62.8%, rgba(246, 102, 32, .16) 62.8% 63.8%, transparent 63.8%), radial-gradient(900px 460px at 12% -10%, rgba(246, 102, 32, .10), transparent 60%), radial-gradient(700px 480px at 100% 0%, rgba(138, 207, 186, .22), transparent 55%);
+  background-image:
+    radial-gradient(circle at 96% -6%, transparent 0 18px, rgba(206, 92, 36, .20) 20px 22px, transparent 22px 50px, rgba(206, 92, 36, .20) 50px 52px, transparent 52px 80px, rgba(206, 92, 36, .20) 80px 82px, transparent 82px 110px, rgba(206, 92, 36, .20) 110px 112px, transparent 112px 140px, rgba(206, 92, 36, .20) 140px 142px, transparent 142px 170px, rgba(206, 92, 36, .20) 170px 172px, transparent 172px 200px, rgba(206, 92, 36, .20) 200px 202px, transparent 202px 230px, rgba(206, 92, 36, .20) 230px 232px, transparent 232px 260px, rgba(206, 92, 36, .20) 260px 262px, transparent 262px 290px, rgba(206, 92, 36, .20) 290px 292px, transparent 292px 320px, rgba(206, 92, 36, .20) 320px 322px, transparent 322px 350px, rgba(206, 92, 36, .20) 350px 352px, transparent 352px 380px, rgba(206, 92, 36, .20) 380px 382px, transparent 382px 410px, rgba(206, 92, 36, .20) 410px 412px, transparent 412px 440px),
+    linear-gradient(112deg, transparent 0 58%, rgba(29, 28, 26, .10) 58% 58.2%, transparent 58.2%),
+    linear-gradient(112deg, transparent 0 70%, rgba(30, 147, 179, .18) 70% 70.25%, transparent 70.25%),
+    radial-gradient(760px 460px at 12% -10%, rgba(232, 100, 30, .12), transparent 60%),
+    radial-gradient(640px 460px at 100% 0%, rgba(127, 201, 184, .20), transparent 55%);
+  background-repeat: no-repeat;
 }
-html[data-theme="lone-trail"] .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: linear-gradient(90deg, #201919, #f66620 55%, #8acfba); pointer-events: none; }
+/* top bar underline: the LONETRAIL stripe, dark red, orange, yellow and teal, hard edges */
+html[data-theme="lone-trail"] .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: linear-gradient(90deg, #2a2320 0 12%, #ad3a2b 12% 38%, #ef6c24 38% 64%, #f2b33d 64% 82%, #7fc9b8 82% 100%); pointer-events: none; }
 
 /* Christmas ---------------------------------------------------------------- */
 html[data-theme="christmas"] {
@@ -1087,7 +1094,7 @@ html:is([data-theme="day"], [data-theme="silverfrost"], [data-theme="flavors"], 
 .sw-envisioning { background: #e9e6d6; } .sw-envisioning i:nth-child(1) { background: #cc7a33; } .sw-envisioning i:nth-child(2) { background: #e6e0c9; } .sw-envisioning i:nth-child(3) { background: #3f8f96; }
 .sw-reconstruction { background: #101110; } .sw-reconstruction i:nth-child(1) { background: #d6df3c; } .sw-reconstruction i:nth-child(2) { background: #30342c; } .sw-reconstruction i:nth-child(3) { background: #9fb08a; }
 .sw-hunt { background: #0b110c; } .sw-hunt i:nth-child(1) { background: #e08a3a; } .sw-hunt i:nth-child(2) { background: #273926; } .sw-hunt i:nth-child(3) { background: #9ed14a; }
-.sw-lone-trail { background: #f6efe2; } .sw-lone-trail i:nth-child(1) { background: #f66620; } .sw-lone-trail i:nth-child(2) { background: #eadfc9; } .sw-lone-trail i:nth-child(3) { background: #2f7f8c; }
+.sw-lone-trail { background: #e8e4dc; } .sw-lone-trail i:nth-child(1) { background: #e8641e; } .sw-lone-trail i:nth-child(2) { background: #dcd7ca; } .sw-lone-trail i:nth-child(3) { background: #1e93b3; }
 .sw-christmas { background: #06130e; } .sw-christmas i:nth-child(1) { background: #ffd166; } .sw-christmas i:nth-child(2) { background: #183d2b; } .sw-christmas i:nth-child(3) { background: #d64545; }
 
 
