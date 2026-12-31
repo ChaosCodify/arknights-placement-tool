@@ -1219,7 +1219,7 @@ async function loadSeedText(raw) {
   if (!seed) { toast('That seed is not valid.'); return; }
   if (!D.index.some((s) => s.id === seed.s)) { toast('This seed is for another stage that is not here.'); return; }
   if (state.stageId !== seed.s) {
-    try { state.stage = await loadJSON(`../data/stages/${seed.s}.json`); } catch { toast('Could not load that stage.'); return; }
+    try { state.stage = await loadJSON(`data/stages/${seed.s}.json`); } catch { toast('Could not load that stage.'); return; }
     state.stageId = seed.s;
     state.stageMeta = buildRouteMeta(state.stage);
     ui.ctxCache = null; ui.routeW = null;
@@ -1656,7 +1656,7 @@ async function switchStage(id) {
   if (!id || !D.index.some((s) => s.id === id)) return;
   if (id !== state.stageId) {
     try {
-      const st = await loadJSON(`../data/stages/${id}.json`);
+      const st = await loadJSON(`data/stages/${id}.json`);
       state.stageId = id; state.stage = st; state.stageMeta = buildRouteMeta(st);
     } catch { toast('Could not load that stage.'); return; }
   }
@@ -2040,8 +2040,8 @@ function bindEvents() {
 async function boot() {
   try {
     const [opData, enemyData, indexData, meta, curation] = await Promise.all([
-      loadJSON('../data/operators.json'), loadJSON('../data/enemies.json'), loadJSON('../data/stages-index.json'),
-      loadJSON('../data/meta.json'), loadJSON('../community/curation.json').catch(() => ({ operators: {}, stages: {} })),
+      loadJSON('data/operators.json'), loadJSON('data/enemies.json'), loadJSON('data/stages-index.json'),
+      loadJSON('data/meta.json'), loadJSON('community/curation.json').catch(() => ({ operators: {}, stages: {} })),
     ]);
     D.operators = opData.operators || [];
     D.opMap = Object.fromEntries(D.operators.map((o) => [o.id, o]));
@@ -2076,12 +2076,12 @@ async function boot() {
   const opParam = p.get('op');
 
   try {
-    state.stage = await loadJSON(`../data/stages/${state.stageId}.json`);
+    state.stage = await loadJSON(`data/stages/${state.stageId}.json`);
   } catch {
     const fallback = D.index.find((s) => s.id !== state.stageId);
     if (!fallback) { $('#topbar').innerHTML = '<p style="padding:10px;color:#ff7878">No stages were found.</p>'; return; }
     state.stageId = fallback.id;
-    state.stage = await loadJSON(`../data/stages/${fallback.id}.json`);
+    state.stage = await loadJSON(`data/stages/${fallback.id}.json`);
   }
   state.stageMeta = buildRouteMeta(state.stage);
   state.groupId = groupIdForStage(state.stageId);

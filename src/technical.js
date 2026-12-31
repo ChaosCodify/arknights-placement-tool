@@ -491,7 +491,7 @@ async function loadManualSeed(raw) {
   closeModal();
   if (state.stageId !== payload.s) {
     let st;
-    try { st = await loadJSON(`../data/stages/${payload.s}.json`); } catch (err) { toast(`Could not load that stage: ${err.message}`); return false; }
+    try { st = await loadJSON(`data/stages/${payload.s}.json`); } catch (err) { toast(`Could not load that stage: ${err.message}`); return false; }
     state.stageId = payload.s;
     state.stage = st;
     state.stageMeta = buildRouteMeta(st);
@@ -3042,7 +3042,7 @@ async function switchStage(id) {
   if (!id || (id === state.stageId && state.stage)) return;
   if (!D.index.some((s) => s.id === id)) return;
   let st;
-  try { st = await loadJSON(`../data/stages/${id}.json`); } catch (err) { toast(`Could not load stage ${id}: ${err.message}`); return; }
+  try { st = await loadJSON(`data/stages/${id}.json`); } catch (err) { toast(`Could not load stage ${id}: ${err.message}`); return; }
   state.stageId = id; state.stage = st; state.stageMeta = buildRouteMeta(st);
   const limit = st.deployLimit || 8;
   if (state.roster.length > limit) { state.roster = state.roster.slice(0, limit); toast(`Roster trimmed to this stage's ${limit} deploy slots.`); }
@@ -3420,7 +3420,7 @@ async function applyHashChange() {
   parseHash();
   if (state.stageId !== prevStage && D.index.some((s) => s.id === state.stageId)) {
     try {
-      state.stage = await loadJSON(`../data/stages/${state.stageId}.json`);
+      state.stage = await loadJSON(`data/stages/${state.stageId}.json`);
       state.stageMeta = buildRouteMeta(state.stage);
       state.groupId = state.stage.groupId || 'all';
     } catch {
@@ -3440,8 +3440,8 @@ async function applyHashChange() {
 async function boot() {
   try {
     const [opData, enemyData, indexData, meta, curation] = await Promise.all([
-      loadJSON('../data/operators.json'), loadJSON('../data/enemies.json'), loadJSON('../data/stages-index.json'),
-      loadJSON('../data/meta.json'), loadJSON('../community/curation.json').catch(() => ({ operators: {}, stages: {} })),
+      loadJSON('data/operators.json'), loadJSON('data/enemies.json'), loadJSON('data/stages-index.json'),
+      loadJSON('data/meta.json'), loadJSON('community/curation.json').catch(() => ({ operators: {}, stages: {} })),
     ]);
     D.operators = opData.operators || [];
     D.opMap = Object.fromEntries(D.operators.map((o) => [o.id, o]));
@@ -3472,12 +3472,12 @@ async function boot() {
     return;
   }
   try {
-    state.stage = await loadJSON(`../data/stages/${state.stageId}.json`);
+    state.stage = await loadJSON(`data/stages/${state.stageId}.json`);
   } catch (err) {
     const fallback = D.index.find((s) => s.id !== state.stageId);
     if (!fallback) { $('#controls').innerHTML = `<div class="warning-item">Could not load the stage file: ${esc(err.message)}</div>`; return; }
     state.stageId = fallback.id;
-    state.stage = await loadJSON(`../data/stages/${fallback.id}.json`);
+    state.stage = await loadJSON(`data/stages/${fallback.id}.json`);
   }
   state.stageMeta = buildRouteMeta(state.stage);
   const limit = state.stage.deployLimit || 8;
