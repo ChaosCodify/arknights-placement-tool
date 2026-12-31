@@ -1,0 +1,64 @@
+name: Weekly stage data update
+
+on:
+  schedule:
+    # Every Monday at 05:00 UTC (13:00 in UTC+8).
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Keep the old stage list for the report
+        run: cp data/stages-index.json /tmp/old-stages-index.json
+
+      - name: Rebuild stage data
+        run: node scripts/build-data.mjs
+
+      - name: Run checks
+        run: node scripts/check.mjs
+
+      - name: Report stage changes
+        run: |
+          cat > /tmp/report.mjs <<'EOF'
+          import fs from 'node:fs';
+          const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8')).stages || [];
+          const before = read('/tmp/old-stages-index.json');
+          const after = read('data/stages-index.json');
+          const old = new Set(before.map((s) => s.id));
+          const added = after.filter((s) => !old.has(s.id));
+          console.log(`Stages before: ${before.length}, after: ${after.length}, new: ${added.length}`);
+          for (const s of added.slice(0, 100)) {
+            console.log(`- ${s.code || '(no code)'} — ${s.name || s.nameZh || s.id} [${s.group || ''}]`);
+          }
+          EOF
+          node /tmp/report.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "No stage data changes this week." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            git commit -m "Update stage data (weekly build)"
+            git push
+          fi
