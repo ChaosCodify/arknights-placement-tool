@@ -2148,7 +2148,7 @@ async function boot() {
     a.href = cfg.tipUrl;
     a.target = '_blank';
     a.rel = 'noopener';
-    a.textContent = 'Say thanks';
+    a.textContent = 'Optional tip';
     tip.append(a, ' (tip jar: thanks only. Not needed to keep the tool up.)');
     foot.insertBefore(tip, foot.lastElementChild);
   }

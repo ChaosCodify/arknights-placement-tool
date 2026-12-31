@@ -2222,7 +2222,7 @@ function renderFooter() {
   el.innerHTML = `
     <p><strong>Data:</strong> ${esc(D.meta?.sources?.base || '')} (base, Chinese ids) with optional English labels from ${esc(D.meta?.sources?.english || '')}. Built ${esc(when)}. Everything is bundled in local JSON, so the page makes no network calls after it loads.</p>
     <p>Arknights Placement Tool is a fan-made planning aid. Arknights is owned by Hypergryph and Studio Montagne. This is not a combat solver: read each score's reasons and limits.</p>
-    ${tipUrl ? `<p class="foot-tip"><a class="foot-link" href="${attr(tipUrl)}" target="_blank" rel="noopener">Say thanks</a> (tip jar: thanks only. Not needed to keep the tool up.)</p>` : ''}
+    ${tipUrl ? `<p class="foot-tip"><a class="foot-link" href="${attr(tipUrl)}" target="_blank" rel="noopener">Optional tip</a> (tip jar: thanks only. Not needed to keep the tool up.)</p>` : ''}
     <p><a class="foot-link" href="${attr(repo)}#readme" target="_blank" rel="noopener">Source code and README on GitHub</a> · Built with AI help (agentic coding). Check the code before you rely on it.</p>
   `;
 }
