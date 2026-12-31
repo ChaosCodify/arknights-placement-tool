@@ -684,7 +684,7 @@ function renderTopbar() {
   if (!el || !st) return;
   el.innerHTML = `
     <a class="brand" href="./" aria-label="Arknights Placement Tool home">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="2" width="28" height="28" fill="#f2b45f"/><path fill-rule="evenodd" d="M16 8.5 23.5 23.5h-3.3l-1.3-2.6h-5.8l-1.3 2.6H8.5Z M13.8 18.2h4.4L16 14Z" fill="#17130f"/><circle cx="24.5" cy="7.5" r="2.5" fill="#61d6a3"/></svg>
+      <img class="brand-mark" src="icon.svg" width="26" height="26" alt="">
       <span class="brand-text"><strong>Arknights</strong><span class="brand-sub">Placement Tool</span></span>
     </a>
     <div class="topbar-actions">
