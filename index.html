@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Stagewise is an AFK-first Arknights placement wiki. Pick a stage and operators, then see where to put them and why.">
+  <title>Stagewise · Arknights AFK placement wiki</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%23f2b45f'/%3E%3Cpath d='M9 22V10h5.2l1.8 4 1.8-4H23v12h-4v-6l-1.7 3.6h-2.6L13 16v6H9Z' fill='%2317130f'/%3E%3Ccircle cx='24.5' cy='7.5' r='2.5' fill='%2361d6a3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#controls">Skip to stage controls</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Stagewise home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32"><rect x="2" y="2" width="28" height="28" rx="7" fill="#f2b45f"/><path d="M9 22V10h5.2l1.8 4 1.8-4H23v12h-4v-6l-1.7 3.6h-2.6L13 16v6H9Z" fill="#17130f"/><circle cx="24.5" cy="7.5" r="2.5" fill="#61d6a3"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Stagewise</strong>
+          <span>Arknights AFK placement wiki</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <span class="data-pill" id="data-pill" title="Bundled data is loaded from local files">Loading data…</span>
+        <button class="btn ghost" type="button" data-action="how">How it works</button>
+        <button class="btn primary" type="button" data-action="edit">Suggest an edit</button>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <aside class="controls panel" id="controls" aria-label="Stage and operator controls"></aside>
+
+      <main class="stage-col">
+        <section id="stage-head" class="stage-head" aria-live="polite"></section>
+
+        <section class="map-card panel" aria-labelledby="map-title">
+          <div class="map-head">
+            <div>
+              <h2 id="map-title">Map</h2>
+              <p class="map-sub" id="map-sub">Tile types, enemy routes and suggested positions.</p>
+            </div>
+            <div class="map-toggles" id="map-toggles"></div>
+          </div>
+          <div class="map-legend" id="map-legend"></div>
+          <div class="map-scroll" id="map-wrap"></div>
+          <p class="map-hint" id="map-hint">Click a badge to see why that tile scored well. Grid coordinates are (row, column), starting at 0 from the top-left.</p>
+        </section>
+
+        <section class="panel tabs-card" aria-label="Stage details">
+          <div class="tabs" id="tabs" role="tablist"></div>
+          <div id="tab-content" class="tab-content"></div>
+        </section>
+      </main>
+
+      <aside class="insight panel" id="insight" aria-label="Selected suggestion details" aria-live="polite"></aside>
+    </div>
+
+    <footer class="footer" id="footer"></footer>
+  </div>
+
+  <dialog id="modal" class="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Stagewise needs JavaScript to load the local data files and draw the map.</noscript>
+  <script src="site-config.js"></script>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

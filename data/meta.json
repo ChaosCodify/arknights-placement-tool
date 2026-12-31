@@ -1,0 +1,42 @@
+{
+  "schema": 2,
+  "generatedAt": "2026-12-31T05:21:36.869Z",
+  "sources": {
+    "base": "Kengxxiao/ArknightsGameData (zh_CN/gamedata)",
+    "english": "ArknightsAssets/ArknightsGamedata (global en/gamedata) - optional global names, when present",
+    "baseUrl": "https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/master/zh_CN/gamedata",
+    "englishUrl": "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata"
+  },
+  "counts": {
+    "operators": 471,
+    "stages": 4031,
+    "enemies": 1806,
+    "ranges": 57,
+    "groups": 199
+  },
+  "english": {
+    "stages": 2934,
+    "groups": 178,
+    "operators": 450,
+    "enemies": 1665,
+    "skills": 986,
+    "skillsTotal": 1031
+  },
+  "skipped": {
+    "levelFilesWithoutData": 1,
+    "mapsWithoutKnownEnemies": 122
+  },
+  "notes": [
+    "Stage keys are Kengxxiao zh_CN ids. English names are optional overlays and may be missing for newer content.",
+    "One map is listed per level file. Difficulty variants that share a file (normal / challenge / hard flags) are merged under the preferred entry.",
+    "Stage groups follow access order: main story, events by start time, supplies, annihilation, training, SSS, IS, RA, then other modes.",
+    "English names come from the global ArknightsAssets en/gamedata tables when present; Chinese names stay as the alternate and are the fallback for newer or untranslated content.",
+    "Event group names use the global activity name when available, otherwise the CN name. Stage names use global stage, roguelike and sandbox tables.",
+    "Integrated Strategies stage names use the global roguelike topic table when present; IS 1 has no global table, so its file labels stay. Hard-mode variants that reuse a file are merged. IS 1 uses the act12d6 activity folder.",
+    "Reclamation Algorithm stage names use the global sandbox tables. RA 0 stage names are still Chinese in the global table and RA 2 is not translated there yet, so those keep the CN names or file labels.",
+    "Routes are reconstructed with grid pathfinding between recorded checkpoints. They are a close guide, not the game engine.",
+    "Spawn times use recorded wave, fragment and action delays. Times across multiple waves are estimated.",
+    "Skill stats apply direct blackboard changes to Elite 2 max-level base stats. Summons, talents and conditional effects are not included.",
+    "Placement scores are a transparent planning heuristic, not a combat simulation."
+  ]
+}

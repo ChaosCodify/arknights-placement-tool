@@ -1,0 +1,5 @@
+# Raw downloads and build logs. Safe to delete; rebuilt by scripts/build-data.mjs.
+.cache/
+node_modules/
+.DS_Store
+*.log

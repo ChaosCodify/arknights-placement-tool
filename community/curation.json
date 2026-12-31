@@ -1,0 +1,51 @@
+{
+  "_readme": "Human notes that do not come from the raw game tables. Edit this file in a fork and open a pull request. Operator keys are Kengxxiao character ids; stage keys are stage-table ids. Use the site's Suggest an edit button to prepare a note.",
+  "operators": {
+    "char_1046_sbell2": {
+      "note": "Class outlier: a ranged Phalanx Caster who can block 1. Do not sort her with ordinary ranged damage dealers. Her Skill 2 auto-triggers and turns each attack into 3.8x ATK Arts damage; her snow tiles add 20% ATK Arts damage per second to ground enemies and give 5 seconds of Cold when enemies leave the snow. She is a strong AFK damage pick, but she should not be the only block: put her behind a lane holder where her range covers the choke.",
+      "tags": ["Ranged unit that blocks", "High Arts damage", "Auto skill", "AFK friendly"],
+      "contributor": "From Leader's play note; numbers checked against the data table"
+    },
+    "char_003_kalts": {
+      "note": "Medic whose real front line is Mon3tr, a summon. This planner places Kal'tsit as a healer and does not model Mon3tr. She also needs manual skill taps, so she is not an AFK pick.",
+      "tags": ["Summon", "Needs taps", "Not AFK"],
+      "contributor": "Stagewise starter note"
+    },
+    "char_2023_ling": {
+      "note": "Summoner Supporter. Her dragons can hold lanes or add damage, but this planner only places Ling herself. Treat the suggestion as Ling's own tile and place dragons by hand. All her skills need taps.",
+      "tags": ["Summon", "Needs taps", "Not AFK"],
+      "contributor": "Stagewise starter note"
+    },
+    "char_151_myrtle": {
+      "note": "DP battery, not a normal lane holder. She costs 10 DP, prints DP with her skill and stops attacking while it is active. Deploy her first, then put a real blocker on the main lane.",
+      "tags": ["DP engine", "Low block", "Needs taps"],
+      "contributor": "Stagewise starter note"
+    }
+  },
+  "stages": {
+    "main_00-01": {
+      "tips": [
+        {
+          "text": "Two enemy lanes cross in the middle of the map. A lane holder on a road tile near the crossing blocks both paths. The high ground is the blue wall row beside the lanes.",
+          "author": "Stagewise starter note"
+        }
+      ]
+    },
+    "main_01-07": {
+      "tips": [
+        {
+          "text": "Thin map with only a few high-ground floor tiles. Ranged enemies can reach much of that high ground, so the healer may need to work from an exposed tile. Check the enemy-reach hatching before you commit.",
+          "author": "Stagewise starter note"
+        }
+      ]
+    },
+    "main_04-10": {
+      "tips": [
+        {
+          "text": "Two long lanes run left to right with five high-ground floor tiles between them. Ranged enemies cover all five floor tiles, so there is no fully safe high-ground spot for this plan. Use the bait order and bring a healer who can reach your main damage dealer.",
+          "author": "Stagewise starter note"
+        }
+      ]
+    }
+  }
+}

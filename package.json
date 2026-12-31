@@ -1,0 +1,16 @@
+{
+  "name": "stagewise",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stagewise: an AFK-first Arknights stage placement wiki. Static site, local data, forkable notes.",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build-data.mjs",
+    "refresh": "node scripts/build-data.mjs --refresh",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
