@@ -9,6 +9,7 @@ html{overflow-x:hidden}
 .app .topbar,.app-shell .topbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:var(--s3);min-height:56px;margin:0;padding:var(--s1) var(--s3);background:var(--bar-bg,var(--panel));border-bottom:2px solid var(--amber)}
 .topbar .brand{display:flex;align-items:center;gap:var(--s1);flex:0 0 auto;text-decoration:none;color:var(--text)}
 .topbar .brand strong{font-size:16px;line-height:1.15;letter-spacing:-.2px}
+.topbar .brand .beta-tag{display:inline-block;padding:3px 5px;background:var(--amber);color:var(--on-accent);font-size:9px;font-weight:800;letter-spacing:.08em;line-height:1;text-transform:uppercase}
 .topbar .brand-sub,.topbar .brand-text span{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .topbar-actions{display:flex;flex-wrap:nowrap;gap:var(--s1);min-width:0;overflow-x:auto;scrollbar-width:none;align-items:center}
 .topbar-actions::-webkit-scrollbar{display:none}
@@ -24,6 +25,7 @@ html{overflow-x:hidden}
 /* shared sidebar controls: chapter picker, search, seed row, action row */
 .side,.controls.panel{background:var(--panel);border:0;border-right:var(--edge);box-shadow:none;padding:0}
 .side-block,.control-block,.drawer-block{padding:var(--s3);margin:0;border:0;border-bottom:var(--edge)}
+.side-warn{color:var(--amber);font-weight:700}
 .side-kicker,.block-kicker,.drawer-kicker{margin:0 0 var(--s2);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text)}
 .side-block>*+*,.control-block>*+*,.drawer-block>*+*{margin-top:var(--s1)}
 .stage-picks{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);gap:var(--s1)}

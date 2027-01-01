@@ -1,6 +1,6 @@
 {
-  "name": "Arknights Placement Tool",
-  "short_name": "APT",
+  "name": "Arknights Placement Tool (Beta)",
+  "short_name": "APT Beta",
   "description": "Pick a stage. Place your squad. Share the link.",
   "start_url": "./",
   "display": "standalone",

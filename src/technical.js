@@ -920,9 +920,10 @@ function renderControls() {
     <div class="control-block">
       <div class="block-kicker">2 · Pick who to place</div>
       <div class="side-row">
-        <button class="ed-btn primary" type="button" data-action="tech-suggest" title="Auto-place the squad">Suggest</button>
+        <button class="ed-btn primary" type="button" data-action="tech-suggest" title="Auto-place the squad. Beta and very experimental.">Suggest</button>
         <button class="ed-btn" type="button" data-action="open-ops" title="Add an operator">+ Add operator</button>
       </div>
+      <p class="side-hint side-warn">Suggest is Beta and very experimental. Check every tile and facing.</p>
       <div class="mode-switch" role="group" aria-label="Placement mode">
         <button type="button" data-mode="roster" class="${state.mode === 'roster' ? 'active' : ''}" aria-pressed="${state.mode === 'roster'}">Roster</button>
         <button type="button" data-mode="one" class="${state.mode === 'one' ? 'active' : ''}" aria-pressed="${state.mode === 'one'}">One operator</button>
@@ -1468,7 +1469,7 @@ function renderTechSquadBar() {
     parts.push(`<button class="${cls}" type="button" data-tech-squad-op="${attr(op.id)}" aria-label="${attr(`${operatorDisplayName(op)}, bench`)}"><span class="p-name">${esc(operatorDisplayName(op))}</span></button>`);
   }
   const addBtn = canEdit ? '<button class="portrait add" type="button" data-action="tech-open-op" aria-label="Add operator">+</button>' : '';
-  const suggestBtn = canEdit ? '<button class="bar-btn" type="button" data-action="tech-suggest" title="Auto-place the squad">Suggest</button>' : '';
+  const suggestBtn = canEdit ? '<button class="bar-btn" type="button" data-action="tech-suggest" title="Auto-place the squad. Beta and very experimental.">Suggest</button>' : '';
   el.innerHTML = `${suggestBtn}<div class="squad-strip" id="tech-squad-strip">${parts.join('')}${addBtn}</div>`;
 }
 
@@ -1665,7 +1666,7 @@ function techSuggest() {
   state.manualOp = null; state.moving = null; state.showPins = false; state.opMenuOpen = false;
   ui.manualSuggestCache = null;
   saveManualStore(); renderAll();
-  toast(`Placed ${out.length} of ${squad.length}.`);
+  toast(`Placed ${out.length} of ${squad.length}. Suggest is very experimental: check every tile.`, 3600);
 }
 
 // Drag a map chip to set facing, like Arknights.
@@ -2510,7 +2511,7 @@ function openHelpModal() {
         <button class="modal-close" type="button" data-action="modal-close" aria-label="Close">×</button>
       </div>
       <div class="modal-body">
-        <div class="help-block"><h3>How to use it</h3><p>Pick a chapter and stage on the left, or search a code like 1-7. Pick who to place: tap an operator, then tap a glowing tile on the map. Click a badge to change facing, skill or group order, or to retreat. Right-click a portrait or badge (long-press on touch) to place, retreat or remove it from the squad.</p></div>
+        <div class="help-block"><h3>How to use it</h3><p>Pick a chapter and stage on the left, or search a code like 1-7. Pick who to place: tap an operator, then tap a glowing tile on the map. Click a badge to change facing, skill or group order, or to retreat. Right-click a portrait or badge (long-press on touch) to place, retreat or remove it from the squad.</p><p><strong>Suggest</strong> (Beta, very experimental) places the whole squad for you. Check every tile and facing before you use it.</p></div>
         <div class="help-block"><h3>What the busy info adds</h3><p>Map column numbers and row letters, tile letters, enemy reach hatching, the legend, stage stats, wave and intel tabs, the score panel on the right, and the Roster / One operator modes for auto plans.</p></div>
         <div class="help-block"><h3>Stage list</h3><p>Groups follow access order: main story, events by release date, supplies, annihilation, training, SSS, IS, RA, then other modes. Event and mode names use the English global name when one exists. Newer or untranslated content keeps the Chinese name. Search always covers every stage.</p></div>
         <div class="help-block"><h3>Data</h3><p>${Number(counts.stages || 0)} stages · ${Number(counts.operators || 0)} operators · ${Number(counts.enemies || 0)} enemies. Everything loads from local files; no network calls after the page loads.</p></div>

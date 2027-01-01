@@ -553,7 +553,7 @@ function suggest() {
   state.selected = out[0]?.opId || null;
   state.armed = null; state.moving = null; state.showPins = false;
   saveStores(); renderAll();
-  toast(`Placed ${out.length} of ${squad.length}.`);
+  toast(`Placed ${out.length} of ${squad.length}. Suggest is very experimental: check every tile.`, 3600);
 }
 
 function pinsFor(opId) {
@@ -671,10 +671,10 @@ function renderControls() {
     <div class="side-block">
       <div class="side-kicker">2 · Pick who to place</div>
       ${canEdit ? `<div class="side-row">
-        <button class="ed-btn primary" type="button" data-action="suggest" title="Auto-place the squad">Suggest</button>
+        <button class="ed-btn primary" type="button" data-action="suggest" title="Auto-place the squad. Beta and very experimental.">Suggest</button>
         <button class="ed-btn" type="button" data-action="open-ops">+ Add operator</button>
       </div>
-      <p class="side-hint">Tap a portrait below, then tap a tile on the map. Drag a placed operator to set facing.</p><p class="side-hint">Right-click a portrait (long-press on touch) to place, retreat or remove it.</p>` : '<p class="side-hint">View only. Use Edit a copy on the map to change it.</p>'}
+      <p class="side-hint side-warn">Suggest is Beta and very experimental. Check every tile and facing.</p><p class="side-hint">Tap a portrait below, then tap a tile on the map. Drag a placed operator to set facing.</p><p class="side-hint">Right-click a portrait (long-press on touch) to place, retreat or remove it.</p>` : '<p class="side-hint">View only. Use Edit a copy on the map to change it.</p>'}
       <p class="side-hint">On map ${list.length}/${st.deployLimit || 8} · Squad ${getSquad().length}/${squadCap()}</p>
     </div>`;
 }
@@ -683,9 +683,10 @@ function renderTopbar() {
   const el = $('#topbar'), st = state.stage;
   if (!el || !st) return;
   el.innerHTML = `
-    <a class="brand" href="./" aria-label="Arknights Placement Tool home">
+    <a class="brand" href="./" aria-label="Arknights Placement Tool (Beta) home">
       <img class="brand-mark" src="icon.svg" width="26" height="26" alt="">
       <span class="brand-text"><strong>Arknights</strong><span class="brand-sub">Placement Tool</span></span>
+      <span class="beta-tag" title="Beta build">Beta</span>
     </a>
     <div class="topbar-actions">
       <button class="tbtn" type="button" data-action="copy-link" title="Copy a link to this setup">Copy link</button>
@@ -1009,7 +1010,7 @@ function renderSquadBar() {
     parts.push(`<button class="${cls}" type="button" data-squad-op="${attr(opId)}" aria-label="${attr(`${operatorDisplayName(op)}, bench`)}"><span class="p-name">${esc(operatorDisplayName(op))}</span></button>`);
   }
   const addBtn = canEdit ? '<button class="portrait add" type="button" data-action="open-ops" aria-label="Add operator">+</button>' : '';
-  const suggestBtn = canEdit && state.mode === 'squad' ? '<button class="bar-btn" type="button" data-action="suggest" title="Auto-place the squad">Suggest</button>' : '';
+  const suggestBtn = canEdit && state.mode === 'squad' ? '<button class="bar-btn" type="button" data-action="suggest" title="Auto-place the squad. Beta and very experimental.">Suggest</button>' : '';
   el.innerHTML = `${suggestBtn}<div class="squad-strip" id="squad-strip">${parts.join('')}${addBtn}</div>`;
 }
 
@@ -1188,10 +1189,10 @@ function openHelp() {
       <li><b>2</b><span>Tap a portrait, then tap a tile. Drag the placed operator on the map to set facing. Right-click a portrait (long-press on touch) to place, retreat or remove it from the squad.</span></li>
       <li><b>3</b><span>Tap a placed operator to move, retreat, change skill or add a note.</span></li>
       <li><b>4</b><span>Drag portraits, or use ◀ ▶, to change deploy order.</span></li>
-      <li><b>5</b><span><strong>Suggest</strong> places the whole squad for you.</span></li>
+      <li><b>5</b><span><strong>Suggest (Beta, very experimental)</strong> places the whole squad for you. Check every tile and facing before you use it.</span></li>
       <li><b>6</b><span><strong>Copy link</strong> shares the setup. A shared link opens in view mode with step buttons and <strong>Edit a copy</strong>.</span></li>
     </ol>
-    <p class="help-note">Enemy reach and suggested tiles are estimates from stage data. Skills use max-level data; summons and talents are not modelled.</p>`));
+    <p class="help-note">Suggest is Beta and very experimental. Enemy reach and suggested tiles are estimates from stage data. Skills use max-level data; summons and talents are not modelled.</p>`));
 }
 
 function wavesHtml() {

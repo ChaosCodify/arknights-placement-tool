@@ -1,4 +1,4 @@
-# APT — Arknights Placement Tool
+# APT — Arknights Placement Tool (Beta)
 
 ![Arknights Placement Tool banner](docs/banner.png)
 
@@ -6,14 +6,14 @@
 
 > **Agentic-coded disclaimer.** This app, its docs and its game data were built with AI coding agents (agentic coding). Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
 
-Pick a stage. Let APT place your squad for you, or place it yourself. Then share the setup as a link or seed, or save a setup card as a picture.
+APT is in Beta. Pick a stage. Let APT place your squad for you (Suggest is very experimental), or place it yourself. Then share the setup as a link or seed, or save a setup card as a picture.
 
 ![APT simple view: stage 1-7 with a suggested squad and an operator card open](docs/simple-view-2026-12-31-1428.png)
 
 ## What it does
 
 - **Every playable map.** 4,031 stages across the main story, events, supplies, annihilation, IS 1–7, RA, SSS and side modes. 471 operators and 1,806 enemies.
-- **Suggest.** One click places the squad: vanguards first, then ground blockers, healers, ranged, and the bait last. It picks a facing and gives a short reason for each step.
+- **Suggest (Beta, very experimental).** One click places the squad: vanguards first, then ground blockers, healers, ranged, and the bait last. It picks a facing and gives a short reason for each step. It is a rough guide, so check every tile and facing before you use it.
 - **Manual control.** Tap a portrait, then a tile. Drag to set facing. Pick S1, S2 or S3. Add a note. Reorder the deploy order. Retreat or move anyone.
 - **Share it.** **Copy link** puts the whole setup in the URL. A **seed** is one short line of text. **Copy for AI** copies a plain-text brief. The technical view also shows a **Text map** card: a plain-text ASCII map of the stage with deploy numbers on each tile, and a **Copy map** button for one-click copy to post anywhere.
 - **Setup card.** **Save image** makes a clean picture: the squad in deploy order with tile, facing and skill, plus the seed and link.
@@ -22,7 +22,7 @@ Pick a stage. Let APT place your squad for you, or place it yourself. Then share
 ## How to use
 
 1. **Pick a stage.** Choose a chapter, then a stage. Or type a code or name in the search box, like `TR-1`, `4-10` or `SL-7`. Or paste a seed in the **Seed** box.
-2. **Press Suggest.** APT places the squad and sets the deploy order. Tap **+ Add operator** to pick your own team.
+2. **Press Suggest (Beta, very experimental).** APT places the squad and sets the deploy order. Check every tile and facing. Tap **+ Add operator** to pick your own team.
 3. **Move and turn.** Tap a placed operator, then drag it to a new tile or drag its arrow to set facing. Tap it to open the card: facing, skill, note, earlier/later order, **Move** and **Retreat**.
 4. **Change the order.** Drag portraits in the squad bar. Number 1 goes down first; the last number is the bait.
 5. **Share it.** Press **Copy link**, or copy the seed from the **⋯** menu. Paste either one into the Seed box to load it again.
