@@ -756,7 +756,7 @@ function renderMap() {
 
   // Grid names: columns are numbers, rows are letters.
   for (let c = 0; c < w; c++) s += `<text class="grid-label" x="${cx(c)}" y="${PAD_T - 12}" text-anchor="middle">${colNumber(c)}</text>`;
-  for (let r = 0; r < h; r++) s += `<text class="grid-label" x="${PAD_L - 15}" y="${cy(r) + 3}" text-anchor="end">${rowLetter(r)}</text>`;
+  for (let r = 0; r < h; r++) s += `<text class="grid-label" x="${PAD_L - 15}" y="${cy(r) + 3}" text-anchor="end">${rowLetter(r, h)}</text>`;
 
   // Tiles.
   st.tiles.forEach((t, idx) => {
@@ -837,7 +837,7 @@ function renderMarkers() {
     (state.onePlan || []).forEach((p, i) => {
       const op = D.opMap[p.opId];
       if (!op) return;
-      html += `<button class="pin-chip ${i === state.oneSel ? 'selected' : ''}" type="button" data-one-idx="${i}" style="left:${px(p.tile.c)};top:${py(p.tile.r)}" title="${attr(op.nameEn || op.name || op.nameZh || op.id)}" aria-label="${attr(`${op.nameEn || op.name || op.nameZh || op.id}, tile ${tileRef(p.tile.r, p.tile.c)}`)}"><span class="pin-rank">${i + 1}</span><span class="pin-name">${esc(opChipName(op, operatorDisplayName(op)))}</span></button>`;
+      html += `<button class="pin-chip ${i === state.oneSel ? 'selected' : ''}" type="button" data-one-idx="${i}" style="left:${px(p.tile.c)};top:${py(p.tile.r)}" title="${attr(op.nameEn || op.name || op.nameZh || op.id)}" aria-label="${attr(`${op.nameEn || op.name || op.nameZh || op.id}, tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}`)}"><span class="pin-rank">${i + 1}</span><span class="pin-name">${esc(opChipName(op, operatorDisplayName(op)))}</span></button>`;
     });
     el.innerHTML = html;
     return;
@@ -1328,7 +1328,7 @@ function buildEditNote() {
     `## ${label}`, '',
     `- Stage: ${state.stage.code || ''} ${state.stage.name} · id \`${state.stageId}\``,
     form.operator ? `- Operator: ${form.operator}` : null,
-    pact && selOp ? `- Context: ${operatorDisplayName(selOp)} at ${tileRef(pact.r, pact.c)}${pact.note ? ` · note: ${pact.note}` : ''}` : null,
+    pact && selOp ? `- Context: ${operatorDisplayName(selOp)} at ${tileRef(pact.r, pact.c, state.stage.height)}${pact.note ? ` · note: ${pact.note}` : ''}` : null,
     form.author ? `- Submitted by: ${form.author}` : null,
     '', '### Note', '', form.text.trim() || '(write your note here)', '',
     '_Prepared with Arknights Placement Tool._',
@@ -1374,12 +1374,12 @@ function buildAiBrief() {
   lines.push(`Stage id: ${state.stageId} · Map: ${w} x ${h} · Deploy slots: ${st.deployLimit || 8} · Start DP: ${st.initialCost} · Enemies: ${st.totalEnemies} · Waves: ${(st.waves || []).length}`);
   lines.push('');
   lines.push('## Map');
-  lines.push('Legend: . ground, ^ high ground, % either, : path, # wall, x blocked, O hole, S spawn, G goal, + heal, T teleport. Tiles are named by row letter then column number (for example C3): row A is top, column 1 is left.');
+  lines.push('Legend: . ground, ^ high ground, % either, : path, # wall, x blocked, O hole, S spawn, G goal, + heal, T teleport. Tiles are named by row letter then column number (for example C3): row A is the bottom row, column 1 is the left column.');
   lines.push(`   ${Array.from({ length: w }, (_, c) => String(colNumber(c)).padStart(3, ' ')).join('')}`);
   for (let r = 0; r < h; r++) {
     let row = '';
     for (let c = 0; c < w; c++) row += String(sym[st.tiles[r * w + c]?.kind] || '?').padStart(3, ' ');
-    lines.push(`${rowLetter(r)}  ${row}`);
+    lines.push(`${rowLetter(r, h)}  ${row}`);
   }
   lines.push('');
   lines.push('## Enemy routes (tiles in order)');
@@ -1387,7 +1387,7 @@ function buildAiBrief() {
   if (!geoms.length) lines.push('- No routes.');
   geoms.forEach((g) => {
     if (!g.path?.length) return;
-    lines.push(`- Route ${g.ids.join(', ')}${g.approx ? ' (estimated)' : ''}: ${g.path.map(([r, c]) => tileRef(r, c)).join(' -> ')}`);
+    lines.push(`- Route ${g.ids.join(', ')}${g.approx ? ' (estimated)' : ''}: ${g.path.map(([r, c]) => tileRef(r, c, state.stage.height)).join(' -> ')}`);
   });
   lines.push('');
   lines.push('## Waves (count x enemy, route, time)');
@@ -1413,7 +1413,7 @@ function buildAiBrief() {
   list.forEach((p, i) => {
     const op = D.opMap[p.opId];
     const skillText = p.skill != null && op?.skills?.[p.skill] ? `S${p.skill + 1} ${op.skills[p.skill].name}` : 'default';
-    lines.push(`${i + 1}. ${operatorDisplayName(op)} [${p.opId}] at ${tileRef(p.r, p.c)}, facing ${FACING_LABELS[p.facing || 0]}, skill ${skillText}, range ${p.rangeId || rangeIdFor(op, p)}${p.note ? `, note: ${p.note}` : ''}`);
+    lines.push(`${i + 1}. ${operatorDisplayName(op)} [${p.opId}] at ${tileRef(p.r, p.c, state.stage.height)}, facing ${FACING_LABELS[p.facing || 0]}, skill ${skillText}, range ${p.rangeId || rangeIdFor(op, p)}${p.note ? `, note: ${p.note}` : ''}`);
   });
   if (state.mode !== 'one') {
     const bench = getBenchOps();
@@ -1429,7 +1429,7 @@ function buildAiBrief() {
   if (!list.length) lines.push('- No placed tiles.');
   list.forEach((p) => {
     const op = D.opMap[p.opId];
-    lines.push(`- ${op ? operatorDisplayName(op) : p.opId} ${tileRef(p.r, p.c)}: ${(ctx.underFire?.[p.r * w + p.c] || 0) > 0 ? 'inside' : 'outside'} estimated ranged-enemy reach`);
+    lines.push(`- ${op ? operatorDisplayName(op) : p.opId} ${tileRef(p.r, p.c, state.stage.height)}: ${(ctx.underFire?.[p.r * w + p.c] || 0) > 0 ? 'inside' : 'outside'} estimated ranged-enemy reach`);
   });
   if (state.mode !== 'one' && (list.length || getSquad().length)) {
     lines.push('');
@@ -1610,7 +1610,7 @@ function buildSetupCanvas() {
     g.fillStyle = CT; g.font = `700 13.5px ${sans}`;
     g.fillText(fitText(g, operatorDisplayName(op), sideW - 38), sx + 36, yy + 12);
     g.fillStyle = CT; g.font = `600 11px ${sans}`;
-    const line2 = `Tile ${tileRef(p.r, p.c)} ${FACING_ARROWS[p.facing || 0]} · ${skillLabel(op, p)}`;
+    const line2 = `Tile ${tileRef(p.r, p.c, state.stage.height)} ${FACING_ARROWS[p.facing || 0]} · ${skillLabel(op, p)}`;
     g.fillText(fitText(g, line2, sideW - 36), sx + 36, yy + 27);
     if (p.note) {
       g.fillStyle = CM; g.font = `10px ${sans}`;

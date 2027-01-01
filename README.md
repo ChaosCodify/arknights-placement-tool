@@ -77,7 +77,7 @@ A GitHub Actions workflow rebuilds the data every Monday at 05:00 UTC and commit
 
 ## Good to know
 
-- Tiles are named by row letter then column number, for example `D3` (row D, column 3). Row A is the top row and column 1 is the left column. This is the same naming that PRTS.Map uses.
+- Tiles are named by row letter then column number, for example `D3` (row D, column 3). Row A is the bottom row and column 1 is the left column. This is the same naming that PRTS.Map uses.
 - Scores are relative to the stage: 100 means the best tile for that operator or role on that map. They are not a win chance.
 - The planner does not simulate combat. Route lines and enemy reach are close guides. Talents, SP timing, summons and mode rules are not modelled.
 - Newer content with no English name yet stays in Chinese or shows a file label.

@@ -542,7 +542,7 @@ function placeManualAt(idx) {
   saveManualStore();
   writeHash();
   renderAll();
-  toast(`${operatorDisplayName(op)} placed at ${tileRef(r, c)}.`);
+  toast(`${operatorDisplayName(op)} placed at ${tileRef(r, c, state.stage.height)}.`);
 }
 
 function removeManual(opId) {
@@ -643,7 +643,7 @@ function opMenuHtml() {
   return `<div class="op-menu" id="op-menu" role="group" aria-label="${attr(`Operator menu for ${v.opName}`)}" style="--manual-color:${v.color}">
     <div class="op-menu-head">
       <span class="manual-marker" style="--manual-color:${v.color}">${esc(ROLE_INFO[v.role].letter)}${v.order}</span>
-      <div class="op-menu-title"><strong>${esc(v.opName)}</strong><span>${esc(meta)} · tile ${tileRef(p.r, p.c)}${p.time != null ? ` · ${Number(p.time).toFixed(1)}s` : ''}</span></div>
+      <div class="op-menu-title"><strong>${esc(v.opName)}</strong><span>${esc(meta)} · tile ${tileRef(p.r, p.c, state.stage.height)}${p.time != null ? ` · ${Number(p.time).toFixed(1)}s` : ''}</span></div>
     </div>
     ${skills.length ? `<div class="op-menu-label">Skill on the map</div><div class="op-menu-skills">${skillBtns}</div>${skillInfo}` : skillInfo}
     <div class="op-menu-row">
@@ -954,7 +954,7 @@ function renderManualPanel() {
     const name = v.opName;
     return `<div class="manual-item ${selected ? 'selected' : ''}" style="--manual-color:${v.color}">
       <button class="manual-marker" type="button" data-action="manual-select" data-op="${attr(p.opId)}" aria-label="Select ${attr(name)}, deploy step ${i + 1}" aria-pressed="${selected}">${esc(ROLE_INFO[v.role].letter)}${i + 1}</button>
-      <span class="op-main"><span class="op-name">${esc(name)}</span><span class="op-sub">${tileRef(p.r, p.c)} · step ${i + 1}${i === list.length - 1 ? ' · last' : ''}</span></span>
+      <span class="op-main"><span class="op-name">${esc(name)}</span><span class="op-sub">${tileRef(p.r, p.c, state.stage.height)} · step ${i + 1}${i === list.length - 1 ? ' · last' : ''}</span></span>
       <input class="manual-time" type="number" inputmode="decimal" min="0" step="0.1" placeholder="time" value="${p.time == null ? '' : attr(p.time)}" data-manual-time="${attr(p.opId)}" aria-label="Deploy time in seconds for ${attr(name)}" title="Optional deploy time in seconds">
       <span class="manual-item-btns">
         <button class="btn tiny ghost" type="button" data-action="manual-up" data-op="${attr(p.opId)}" ${i === 0 ? 'disabled' : ''} aria-label="Move ${attr(name)} earlier" title="Move earlier">↑</button>
@@ -1230,8 +1230,8 @@ function renderMap() {
   if (sub) sub.textContent = `${w} × ${h} tiles · ${state.stageMeta.geoms.length} enemy path${state.stageMeta.geoms.length === 1 ? '' : 's'} · ${ctx.rangedSpawns.length} ranged spawn${ctx.rangedSpawns.length === 1 ? '' : 's'}`;
   const hint = $('#map-hint');
   if (hint) hint.textContent = state.mode === 'manual'
-    ? 'Manual: pick an operator, click a glowing tile or pin. Click a badge for its menu. Columns are numbers, rows are letters.'
-    : 'Click a badge to see why that tile scored well. Columns are numbers, rows are letters.';
+    ? 'Manual: pick an operator, click a glowing tile or pin. Click a badge for its menu. Columns are numbers from left to right, rows are letters from the bottom up.'
+    : 'Click a badge to see why that tile scored well. Columns are numbers from left to right, rows are letters from the bottom up.';
 
   const hasHot = state.selectedRoute != null || state.selectedEnemy != null;
   const enemyRouteIds = state.selectedEnemy ? new Set(st.spawns.filter((s) => s.e === state.selectedEnemy).map((s) => s.route)) : null;
@@ -1250,7 +1250,7 @@ function renderMap() {
 
   // Column and row labels.
   for (let c = 0; c < w; c++) svg += `<text class="grid-label" x="${cx(c)}" y="${padT - 12}" text-anchor="middle">${colNumber(c)}</text>`;
-  for (let r = 0; r < h; r++) svg += `<text class="grid-label" x="${padL - 15}" y="${cy(r) + 3}" text-anchor="end">${rowLetter(r)}</text>`;
+  for (let r = 0; r < h; r++) svg += `<text class="grid-label" x="${padL - 15}" y="${cy(r) + 3}" text-anchor="end">${rowLetter(r, h)}</text>`;
 
   // Tile layer.
   st.tiles.forEach((t, idx) => {
@@ -1288,7 +1288,7 @@ function renderMap() {
       const opacity = dim ? 0.22 : 1;
       const first = g.path[0], last = g.path[g.path.length - 1];
       const [sr, sc] = first, [gr, gc] = last;
-      svg += `<g opacity="${opacity}"><title>Route ${g.ids.join(', ')}: spawn ${tileRef(sr, sc)} to goal ${tileRef(gr, gc)}</title>
+      svg += `<g opacity="${opacity}"><title>Route ${g.ids.join(', ')}: spawn ${tileRef(sr, sc, state.stage.height)} to goal ${tileRef(gr, gc, state.stage.height)}</title>
         <circle class="route-spawn" cx="${cx(sc)}" cy="${cy(sr)}" r="${hot ? 12 : 10}" fill="${g.color}"></circle>
         <text class="route-spawn-label" x="${cx(sc)}" y="${cy(sr) + 3.5}" text-anchor="middle">${g.ids[0]}</text>
         <rect class="goal-mark" x="${cx(gc) - 6}" y="${cy(gr) - 6}" width="12" height="12" rx="2" transform="rotate(45 ${cx(gc)} ${cy(gr)})" fill="${g.color}"></rect>
@@ -1341,8 +1341,8 @@ function renderMap() {
     if (armed && state.manualOp && state.showPins && !state.view && list.length < limit && !list.some((p) => p.opId === armed.id)) {
       manualSuggestions().forEach((s, i) => {
         const x = cx(s.c), y = cy(s.r);
-        svg += `<g class="suggest-marker" data-manual-suggest-idx="${s.idx}" transform="translate(${x}, ${y})" tabindex="0" role="button" aria-label="${attr(`Suggested tile ${i + 1}, ${tileRef(s.r, s.c)}, score ${s.score}`)}">
-          <title>${esc(`Suggested tile ${i + 1} ${tileRef(s.r, s.c)} · score ${s.score} · ${s.why || ''}`)}</title>
+        svg += `<g class="suggest-marker" data-manual-suggest-idx="${s.idx}" transform="translate(${x}, ${y})" tabindex="0" role="button" aria-label="${attr(`Suggested tile ${i + 1}, ${tileRef(s.r, s.c, state.stage.height)}, score ${s.score}`)}">
+          <title>${esc(`Suggested tile ${i + 1} ${tileRef(s.r, s.c, state.stage.height)} · score ${s.score} · ${s.why || ''}`)}</title>
           <circle r="15"></circle>
           <text x="0" y="4.5" text-anchor="middle">${i + 1}</text>
         </g>`;
@@ -1356,8 +1356,8 @@ function renderMap() {
       const mw = 44, mh = 30;
       const selected = p.id === selId;
       const isBait = p.id === baitId;
-      svg += `<g class="placement ${selected ? 'selected' : ''}" data-suggestion-id="${attr(p.id)}" transform="translate(${x - mw / 2}, ${y - mh / 2})" tabindex="0" role="button" aria-label="${attr(`${p.opName}, ${info.label}, tile ${tileRef(p.tile.r, p.tile.c)}, score ${p.score}`)}">
-        <title>${esc(`${p.opName} · ${info.label} · tile ${tileRef(p.tile.r, p.tile.c)} · score ${p.score}`)}</title>
+      svg += `<g class="placement ${selected ? 'selected' : ''}" data-suggestion-id="${attr(p.id)}" transform="translate(${x - mw / 2}, ${y - mh / 2})" tabindex="0" role="button" aria-label="${attr(`${p.opName}, ${info.label}, tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}, score ${p.score}`)}">
+        <title>${esc(`${p.opName} · ${info.label} · tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)} · score ${p.score}`)}</title>
         <rect class="marker-bg" width="${mw}" height="${mh}" rx="9" fill="${info.color}"></rect>
         <text class="marker-text" x="${mw / 2}" y="20" text-anchor="middle">${info.letter}${p.rank}</text>
         ${isBait ? `<circle class="bait-dot" cx="${mw - 2}" cy="2" r="7.5"></circle><text class="bait-label" x="${mw - 2}" y="5" text-anchor="middle">!</text>` : ''}
@@ -1802,7 +1802,7 @@ function suggestionCard(p) {
   const selected = p.id === state.selected;
   const isBait = p.id === state.plan.bait?.placementId;
   return `<button class="suggestion-card ${selected ? 'selected' : ''}" type="button" data-suggestion-id="${attr(p.id)}" style="--role-color:${info.color}">
-    <span class="suggestion-head"><span class="mini-marker">${info.letter}${p.rank}</span><span class="suggestion-name">${esc(p.opName)} · ${tileRef(p.tile.r, p.tile.c)}</span><span class="score-pill">${p.score}</span></span>
+    <span class="suggestion-head"><span class="mini-marker">${info.letter}${p.rank}</span><span class="suggestion-name">${esc(p.opName)} · ${tileRef(p.tile.r, p.tile.c, state.stage.height)}</span><span class="score-pill">${p.score}</span></span>
     <span class="suggestion-short">${esc(p.shortReason)}</span>
     <span class="suggestion-meta"><span>${esc(p.afkLabel)}</span><span>·</span><span>${p.coveredBy?.length ? `covered by ${p.coveredBy.map((x) => x.opName).join(', ')}` : 'no other cover'}</span>${isBait ? '<span class="bait-flag">· last deployed</span>' : ''}</span>
   </button>`;
@@ -1843,7 +1843,7 @@ function renderPlanTab() {
         ${steps.map((s) => `<button class="deploy-step ${s.isBait ? 'last' : ''} ${s.placementId === state.selected ? 'selected' : ''}" type="button" data-suggestion-id="${attr(s.placementId)}">
           <span class="step-num">${s.n}</span>
           <span class="step-body">
-            <span class="step-title">${esc(s.opName)} ${rolePill(s.role)} ${s.isBait ? `<span class="role-pill red">${s.fire > 0 ? 'Last · takes ranged fire' : 'Last · takes first contact'}</span>` : ''}<span class="cost">${s.cost ? `${s.cost} DP` : ''}${s.cost ? ' · ' : ''}${tileRef(s.tile.r, s.tile.c)}</span></span>
+            <span class="step-title">${esc(s.opName)} ${rolePill(s.role)} ${s.isBait ? `<span class="role-pill red">${s.fire > 0 ? 'Last · takes ranged fire' : 'Last · takes first contact'}</span>` : ''}<span class="cost">${s.cost ? `${s.cost} DP` : ''}${s.cost ? ' · ' : ''}${tileRef(s.tile.r, s.tile.c, state.stage.height)}</span></span>
             <span class="step-reason">${esc(s.reason)}</span>
           </span>
         </button>`).join('')}
@@ -1874,7 +1874,7 @@ function renderManualPlanTab() {
     return `<button class="deploy-step ${last ? 'last' : ''} ${state.manualSelected === p.opId ? 'selected' : ''}" type="button" data-action="manual-select" data-op="${attr(p.opId)}">
       <span class="step-num" style="background:${v.color};color:#111720">${i + 1}</span>
       <span class="step-body">
-        <span class="step-title">${esc(v.opName)} ${rolePill(v.role)} ${last ? '<span class="role-pill red">Last deployed</span>' : ''}<span class="cost">${tileRef(p.r, p.c)}${p.time != null ? ` · ${Number(p.time).toFixed(1)}s` : ''}</span></span>
+        <span class="step-title">${esc(v.opName)} ${rolePill(v.role)} ${last ? '<span class="role-pill red">Last deployed</span>' : ''}<span class="cost">${tileRef(p.r, p.c, state.stage.height)}${p.time != null ? ` · ${Number(p.time).toFixed(1)}s` : ''}</span></span>
         <span class="step-reason">Deploy step ${i + 1}${p.time != null ? ` at ${Number(p.time).toFixed(1)}s` : ' · no time set'} · ${esc(ROLE_INFO[v.role].label)}</span>
       </span>
     </button>`;
@@ -2042,7 +2042,7 @@ function renderIntelTab() {
 function coverRow(x) {
   const info = ROLE_INFO[x.role];
   const what = x.kind === 'heal' ? 'Heals this tile' : x.kind === 'fire' ? 'Range covers this tile' : x.kind === 'near' ? 'Within its range' : 'Covers this tile';
-  return `<div class="cover-row"><span class="class-badge" style="color:${info.color}">${info.letter}</span><span class="cover-text"><strong>${esc(x.opName)}</strong><span>${esc(what)} · ${tileRef(x.tile.r, x.tile.c)}</span></span>${x.score != null ? `<span class="cover-score">${x.score}</span>` : ''}</div>`;
+  return `<div class="cover-row"><span class="class-badge" style="color:${info.color}">${info.letter}</span><span class="cover-text"><strong>${esc(x.opName)}</strong><span>${esc(what)} · ${tileRef(x.tile.r, x.tile.c, state.stage.height)}</span></span>${x.score != null ? `<span class="cover-score">${x.score}</span>` : ''}</div>`;
 }
 
 function renderManualInsight(el) {
@@ -2073,7 +2073,7 @@ function renderManualInsight(el) {
       const qo = D.opMap[q.opId];
       if (!qo) return '';
       const qRole = classifyOperator(qo, D.ranges);
-      return `<div class="cover-row"><span class="manual-marker" style="--manual-color:${manualColor(i)};min-width:26px;height:22px;font-size:11px">${esc(ROLE_INFO[qRole].letter)}${i + 1}</span><span class="cover-text"><strong>${esc(operatorDisplayName(qo))}</strong><span>tile ${tileRef(q.r, q.c)} · step ${i + 1}${q.time != null ? ` · ${Number(q.time).toFixed(1)}s` : ''}</span></span></div>`;
+      return `<div class="cover-row"><span class="manual-marker" style="--manual-color:${manualColor(i)};min-width:26px;height:22px;font-size:11px">${esc(ROLE_INFO[qRole].letter)}${i + 1}</span><span class="cover-text"><strong>${esc(operatorDisplayName(qo))}</strong><span>tile ${tileRef(q.r, q.c, state.stage.height)} · step ${i + 1}${q.time != null ? ` · ${Number(q.time).toFixed(1)}s` : ''}</span></span></div>`;
     }).join('');
   const afk = op.afk;
   const curated = curatedOp(op.id);
@@ -2083,7 +2083,7 @@ function renderManualInsight(el) {
       <span class="role-avatar">${esc(info.letter)}${p.order}</span>
       <div class="title-main">
         <h2>${esc(p.opName)}</h2>
-        <div class="sub">${rolePill(p.role, info.label)} <span class="mono">· tile ${tileRef(p.tile.r, p.tile.c)}</span></div>
+        <div class="sub">${rolePill(p.role, info.label)} <span class="mono">· tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}</span></div>
       </div>
     </div>
     ${isLast ? '<div class="warning-item" style="margin-top:10px">This operator is last in your deploy order. Enemy ranged attacks tend to aim here.</div>' : ''}
@@ -2146,7 +2146,7 @@ function renderInsight() {
   const coverSection = hasCoversSection ? `
     <div class="insight-section">
       <h3>What this tile covers</h3>
-      ${covers.length ? `<div class="cover-list">${covers.map(coverRow).join('')}</div>` : targetTiles.length ? `<div class="cover-list">${targetTiles.slice(0, 6).map((t) => `<div class="cover-row"><span class="class-badge" style="color:${col}">${info.letter}</span><span class="cover-text"><strong>Route-side ground tile</strong><span>${tileRef(Math.floor(t.idx / state.stage.width), t.idx % state.stage.width)}</span></span></div>`).join('')}</div>` : `<p class="empty-note">${state.plan.single ? 'Single-operator mode. Add a roster to see which fighters this tile covers.' : 'Nothing else is in this operator\'s range in the current plan.'}</p>`}
+      ${covers.length ? `<div class="cover-list">${covers.map(coverRow).join('')}</div>` : targetTiles.length ? `<div class="cover-list">${targetTiles.slice(0, 6).map((t) => `<div class="cover-row"><span class="class-badge" style="color:${col}">${info.letter}</span><span class="cover-text"><strong>Route-side ground tile</strong><span>${tileRef(Math.floor(t.idx / state.stage.width), t.idx % state.stage.width, state.stage.height)}</span></span></div>`).join('')}</div>` : `<p class="empty-note">${state.plan.single ? 'Single-operator mode. Add a roster to see which fighters this tile covers.' : 'Nothing else is in this operator\'s range in the current plan.'}</p>`}
     </div>` : '';
   const coveredSection = `
     <div class="insight-section">
@@ -2160,7 +2160,7 @@ function renderInsight() {
       <span class="role-avatar">${info.letter}${p.rank}</span>
       <div class="title-main">
         <h2>${esc(p.opName)}</h2>
-        <div class="sub">${rolePill(p.role, info.label)} <span class="mono">· tile ${tileRef(p.tile.r, p.tile.c)}</span></div>
+        <div class="sub">${rolePill(p.role, info.label)} <span class="mono">· tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}</span></div>
       </div>
       <div class="score-big"><strong>${p.score}</strong><span>score / 100</span></div>
     </div>
@@ -2246,7 +2246,7 @@ function renderViewBar() {
   const facing = FACING_LABELS[[0, 1, 2, 3].includes(Number(p.facing)) ? Number(p.facing) : 0];
   el.innerHTML = `<div class="tech-view-inner">
     <button class="tech-view-btn nav" type="button" data-action="tech-view-prev" ${idx <= 0 ? 'disabled' : ''} aria-label="Previous step">‹</button>
-    <div class="tech-view-main"><span class="tech-view-step">${idx + 1}/${list.length}</span><strong>${esc(name)}</strong><span class="tech-view-note">${esc(p.note || `${tileRef(p.r, p.c)} · faces ${facing}`)}</span></div>
+    <div class="tech-view-main"><span class="tech-view-step">${idx + 1}/${list.length}</span><strong>${esc(name)}</strong><span class="tech-view-note">${esc(p.note || `${tileRef(p.r, p.c, state.stage.height)} · faces ${facing}`)}</span></div>
     <button class="tech-view-btn nav" type="button" data-action="tech-view-next" ${idx >= list.length - 1 ? 'disabled' : ''} aria-label="Next step">›</button>
     <button class="tech-view-btn primary" type="button" data-action="tech-edit-copy">Edit a copy</button>
   </div>`;
@@ -2600,7 +2600,7 @@ function buildEditNote() {
     `## ${label}`, '',
     `- Stage: ${state.stage.code} (${state.stage.name}) · id \`${state.stageId}\``,
     `- Operator: ${form.operator || 'not specified'}`,
-    sel ? (sel.isManual ? `- Context: manual deploy step ${sel.order} for ${sel.opName} at ${tileRef(sel.tile.r, sel.tile.c)}` : `- Context: selected suggestion ${sel.opName} at ${tileRef(sel.tile.r, sel.tile.c)}, score ${sel.score}`) : null,
+    sel ? (sel.isManual ? `- Context: manual deploy step ${sel.order} for ${sel.opName} at ${tileRef(sel.tile.r, sel.tile.c, state.stage.height)}` : `- Context: selected suggestion ${sel.opName} at ${tileRef(sel.tile.r, sel.tile.c, state.stage.height)}, score ${sel.score}`) : null,
     form.author ? `- Submitted by: ${form.author}` : null,
     '', '### Note', '', form.text.trim() || '(write your note here)', '',
     '### Where it belongs', '', target, '',
@@ -2644,12 +2644,12 @@ function buildAiBrief() {
   lines.push(`Mode: ${manual ? 'manual setup' : state.mode === 'one' ? 'one-operator plan' : 'roster plan'} · Map: ${w} x ${h} tiles · Deploy slots: ${st.deployLimit || 8} · Start DP: ${st.initialCost} · Enemies: ${st.totalEnemies} · Waves: ${st.waves?.length || 0}`);
   lines.push('');
   lines.push('## Map');
-  lines.push('Tiles are named by row letter then column number (for example C3): row A is top, column 1 is left. Legend: . ground, ^ high ground, % either, : enemy path, # blocked, x no deploy, O hole, S spawn, G goal, + heal, T teleport');
+  lines.push('Tiles are named by row letter then column number (for example C3): row A is the bottom row, column 1 is the left column. Legend: . ground, ^ high ground, % either, : enemy path, # blocked, x no deploy, O hole, S spawn, G goal, + heal, T teleport');
   lines.push(`   ${Array.from({ length: w }, (_, c) => String(colNumber(c)).padStart(3, ' ')).join('')}`);
   for (let r = 0; r < h; r++) {
     let row = '';
     for (let c = 0; c < w; c++) row += String(sym[st.tiles[r * w + c]?.kind] || '?').padStart(3, ' ');
-    lines.push(`${rowLetter(r)}  ${row}`);
+    lines.push(`${rowLetter(r, h)}  ${row}`);
   }
   lines.push('');
   lines.push('## Enemy routes (tiles in order)');
@@ -2659,7 +2659,7 @@ function buildAiBrief() {
     const path = g.path || [];
     if (!path.length) return;
     const used = (st.spawns || []).filter((s) => g.ids.includes(s.route)).length;
-    lines.push(`- Route ${g.ids.join(', ')}${g.approx ? ' (estimated)' : ''} · ${used} spawn${used === 1 ? '' : 's'}: ${path.map(([r, c]) => tileRef(r, c)).join(' -> ')}`);
+    lines.push(`- Route ${g.ids.join(', ')}${g.approx ? ' (estimated)' : ''} · ${used} spawn${used === 1 ? '' : 's'}: ${path.map(([r, c]) => tileRef(r, c, state.stage.height)).join(' -> ')}`);
   });
   lines.push('');
   lines.push('## Enemy waves (count x enemy, route, time)');
@@ -2687,15 +2687,15 @@ function buildAiBrief() {
     const op = D.opMap[p.opId];
     const skillText = p.skill != null && op?.skills?.[p.skill] ? `S${p.skill + 1} ${op.skills[p.skill].name}` : 'none';
     lines.push(manual
-      ? `${p.order}. ${p.opName} [${p.opId}] — ${ROLE_INFO[p.role].label} at tile ${tileRef(p.tile.r, p.tile.c)}, facing ${FACING_LABELS[p.facing || 0]}, time ${p.time != null ? `${Number(p.time).toFixed(1)}s` : 'not set'}, skill ${skillText}, range ${rangeLabel(op, p.rangeId)} (${p.rangeSet?.size || 0} tiles)${p.note ? `, note: ${p.note}` : ''}${p.order === items.length ? ' — last deployed (bait)' : ''}`
-      : `- ${p.opName} [${p.opId}] — ${ROLE_INFO[p.role].label} at tile ${tileRef(p.tile.r, p.tile.c)}, range ${rangeLabel(op, p.rangeId)} (${p.rangeSet?.size || 0} tiles)${p.score != null ? `, score ${p.score}` : ''}`);
+      ? `${p.order}. ${p.opName} [${p.opId}] — ${ROLE_INFO[p.role].label} at tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}, facing ${FACING_LABELS[p.facing || 0]}, time ${p.time != null ? `${Number(p.time).toFixed(1)}s` : 'not set'}, skill ${skillText}, range ${rangeLabel(op, p.rangeId)} (${p.rangeSet?.size || 0} tiles)${p.note ? `, note: ${p.note}` : ''}${p.order === items.length ? ' — last deployed (bait)' : ''}`
+      : `- ${p.opName} [${p.opId}] — ${ROLE_INFO[p.role].label} at tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}, range ${rangeLabel(op, p.rangeId)} (${p.rangeSet?.size || 0} tiles)${p.score != null ? `, score ${p.score}` : ''}`);
   });
   lines.push('');
   lines.push('## Enemy reach for placed tiles');
   const ctx = getCtx();
   if (!items.length) lines.push('- No placed tiles.');
   items.forEach((p) => {
-    lines.push(`- ${p.opName} ${tileRef(p.tile.r, p.tile.c)}: ${(ctx.underFire?.[p.tile.idx] || 0) > 0 ? 'inside estimated ranged-enemy reach' : 'outside ranged-enemy reach'}`);
+    lines.push(`- ${p.opName} ${tileRef(p.tile.r, p.tile.c, state.stage.height)}: ${(ctx.underFire?.[p.tile.idx] || 0) > 0 ? 'inside estimated ranged-enemy reach' : 'outside ranged-enemy reach'}`);
   });
   if (manual) {
     const squad = getSquad();
@@ -2742,7 +2742,7 @@ function buildAsciiMap() {
   lines.push(`   ${Array.from({ length: w }, (_, c) => String(colNumber(c)).padStart(3, ' ')).join('')}`);
   for (let r = 0; r < h; r++) {
     const row = cells.slice(r * w, r * w + w).map((ch) => String(ch).padStart(3, ' ')).join('');
-    lines.push(`${rowLetter(r)}  ${row}`);
+    lines.push(`${rowLetter(r, h)}  ${row}`);
   }
   lines.push('');
   lines.push('Legend: . ground  ^ high ground  % either  : enemy path  # blocked  x no deploy');
@@ -3089,7 +3089,7 @@ function buildSetupCanvas() {
     g.fillText(fit(`${p.opName}${p.isManual && p.order === list.length ? ' · last' : ''}`, sideW - 42), sx + 36, yy + 12);
     g.fillStyle = CT; g.font = `600 11px ${sans}`;
     const facing = [0, 1, 2, 3].includes(Number(p.facing)) ? Number(p.facing) : 0;
-    const subline = `Tile ${tileRef(p.tile.r, p.tile.c)} ${ARROWS[facing]} · ${skillName(op, p.skill)}`;
+    const subline = `Tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)} ${ARROWS[facing]} · ${skillName(op, p.skill)}`;
     g.fillText(fit(subline, sideW - 36), sx + 36, yy + 27);
     if (extra) {
       g.fillStyle = CM; g.font = `10px ${sans}`;
