@@ -2,7 +2,7 @@ import {
   planStage, classifyOperator, chooseRangeId, getRangeOffsets, buildStageContext, ROLE_INFO,
 } from './planner.js';
 import { initMarquees } from './marquee.js';
-import { colLetter, tileRef } from './coords.js';
+import { rowLetter, colNumber, tileRef } from './coords.js';
 import { bindContextMenu, showMenu } from './ctxmenu.js';
 import { opChipName, setOperatorNames } from './short-name.js';
 
@@ -754,9 +754,9 @@ function renderMap() {
     </pattern>
   </defs>`;
 
-  // Grid names: columns are letters, rows are numbers.
-  for (let c = 0; c < w; c++) s += `<text class="grid-label" x="${cx(c)}" y="${PAD_T - 12}" text-anchor="middle">${colLetter(c)}</text>`;
-  for (let r = 0; r < h; r++) s += `<text class="grid-label" x="${PAD_L - 15}" y="${cy(r) + 3}" text-anchor="end">${r + 1}</text>`;
+  // Grid names: columns are numbers, rows are letters.
+  for (let c = 0; c < w; c++) s += `<text class="grid-label" x="${cx(c)}" y="${PAD_T - 12}" text-anchor="middle">${colNumber(c)}</text>`;
+  for (let r = 0; r < h; r++) s += `<text class="grid-label" x="${PAD_L - 15}" y="${cy(r) + 3}" text-anchor="end">${rowLetter(r)}</text>`;
 
   // Tiles.
   st.tiles.forEach((t, idx) => {
@@ -1374,12 +1374,12 @@ function buildAiBrief() {
   lines.push(`Stage id: ${state.stageId} · Map: ${w} x ${h} · Deploy slots: ${st.deployLimit || 8} · Start DP: ${st.initialCost} · Enemies: ${st.totalEnemies} · Waves: ${(st.waves || []).length}`);
   lines.push('');
   lines.push('## Map');
-  lines.push('Legend: . ground, ^ high ground, % either, : path, # wall, x blocked, O hole, S spawn, G goal, + heal, T teleport. Tiles are named by column letter then row number (for example C3): column A is left, row 1 is top.');
-  lines.push(`    ${Array.from({ length: w }, (_, c) => colLetter(c)).join('')}`);
+  lines.push('Legend: . ground, ^ high ground, % either, : path, # wall, x blocked, O hole, S spawn, G goal, + heal, T teleport. Tiles are named by row letter then column number (for example C3): row A is top, column 1 is left.');
+  lines.push(`   ${Array.from({ length: w }, (_, c) => String(colNumber(c)).padStart(3, ' ')).join('')}`);
   for (let r = 0; r < h; r++) {
     let row = '';
-    for (let c = 0; c < w; c++) row += sym[st.tiles[r * w + c]?.kind] || '?';
-    lines.push(`${String(r + 1).padStart(2, ' ')}  ${row}`);
+    for (let c = 0; c < w; c++) row += String(sym[st.tiles[r * w + c]?.kind] || '?').padStart(3, ' ');
+    lines.push(`${rowLetter(r)}  ${row}`);
   }
   lines.push('');
   lines.push('## Enemy routes (tiles in order)');

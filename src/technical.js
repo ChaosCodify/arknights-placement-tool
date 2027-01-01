@@ -3,7 +3,7 @@ import {
   buildStageContext, ROLE_INFO, rangeSummary,
 } from './planner.js';
 import { initMarquees } from './marquee.js';
-import { colLetter, tileRef } from './coords.js';
+import { rowLetter, colNumber, tileRef } from './coords.js';
 import { bindContextMenu, showMenu } from './ctxmenu.js';
 import { opChipName, setOperatorNames } from './short-name.js';
 
@@ -1230,8 +1230,8 @@ function renderMap() {
   if (sub) sub.textContent = `${w} × ${h} tiles · ${state.stageMeta.geoms.length} enemy path${state.stageMeta.geoms.length === 1 ? '' : 's'} · ${ctx.rangedSpawns.length} ranged spawn${ctx.rangedSpawns.length === 1 ? '' : 's'}`;
   const hint = $('#map-hint');
   if (hint) hint.textContent = state.mode === 'manual'
-    ? 'Manual: pick an operator, click a glowing tile or pin. Click a badge for its menu. Columns are letters, rows are numbers.'
-    : 'Click a badge to see why that tile scored well. Columns are letters, rows are numbers.';
+    ? 'Manual: pick an operator, click a glowing tile or pin. Click a badge for its menu. Columns are numbers, rows are letters.'
+    : 'Click a badge to see why that tile scored well. Columns are numbers, rows are letters.';
 
   const hasHot = state.selectedRoute != null || state.selectedEnemy != null;
   const enemyRouteIds = state.selectedEnemy ? new Set(st.spawns.filter((s) => s.e === state.selectedEnemy).map((s) => s.route)) : null;
@@ -1249,8 +1249,8 @@ function renderMap() {
     </defs>`;
 
   // Column and row labels.
-  for (let c = 0; c < w; c++) svg += `<text class="grid-label" x="${cx(c)}" y="${padT - 12}" text-anchor="middle">${colLetter(c)}</text>`;
-  for (let r = 0; r < h; r++) svg += `<text class="grid-label" x="${padL - 15}" y="${cy(r) + 3}" text-anchor="end">${r + 1}</text>`;
+  for (let c = 0; c < w; c++) svg += `<text class="grid-label" x="${cx(c)}" y="${padT - 12}" text-anchor="middle">${colNumber(c)}</text>`;
+  for (let r = 0; r < h; r++) svg += `<text class="grid-label" x="${padL - 15}" y="${cy(r) + 3}" text-anchor="end">${rowLetter(r)}</text>`;
 
   // Tile layer.
   st.tiles.forEach((t, idx) => {
@@ -2511,7 +2511,7 @@ function openHelpModal() {
       </div>
       <div class="modal-body">
         <div class="help-block"><h3>How to use it</h3><p>Pick a chapter and stage on the left, or search a code like 1-7. Pick who to place: tap an operator, then tap a glowing tile on the map. Click a badge to change facing, skill or group order, or to retreat. Right-click a portrait or badge (long-press on touch) to place, retreat or remove it from the squad.</p></div>
-        <div class="help-block"><h3>What the busy info adds</h3><p>Map column letters and row numbers, tile letters, enemy reach hatching, the legend, stage stats, wave and intel tabs, the score panel on the right, and the Roster / One operator modes for auto plans.</p></div>
+        <div class="help-block"><h3>What the busy info adds</h3><p>Map column numbers and row letters, tile letters, enemy reach hatching, the legend, stage stats, wave and intel tabs, the score panel on the right, and the Roster / One operator modes for auto plans.</p></div>
         <div class="help-block"><h3>Stage list</h3><p>Groups follow access order: main story, events by release date, supplies, annihilation, training, SSS, IS, RA, then other modes. Event and mode names use the English global name when one exists. Newer or untranslated content keeps the Chinese name. Search always covers every stage.</p></div>
         <div class="help-block"><h3>Data</h3><p>${Number(counts.stages || 0)} stages · ${Number(counts.operators || 0)} operators · ${Number(counts.enemies || 0)} enemies. Everything loads from local files; no network calls after the page loads.</p></div>
       </div>
@@ -2644,12 +2644,12 @@ function buildAiBrief() {
   lines.push(`Mode: ${manual ? 'manual setup' : state.mode === 'one' ? 'one-operator plan' : 'roster plan'} · Map: ${w} x ${h} tiles · Deploy slots: ${st.deployLimit || 8} · Start DP: ${st.initialCost} · Enemies: ${st.totalEnemies} · Waves: ${st.waves?.length || 0}`);
   lines.push('');
   lines.push('## Map');
-  lines.push('Tiles are named by column letter then row number (for example C3): column A is left, row 1 is top. Legend: . ground, ^ high ground, % either, : enemy path, # blocked, x no deploy, O hole, S spawn, G goal, + heal, T teleport');
-  lines.push(`    ${Array.from({ length: w }, (_, c) => colLetter(c)).join('')}`);
+  lines.push('Tiles are named by row letter then column number (for example C3): row A is top, column 1 is left. Legend: . ground, ^ high ground, % either, : enemy path, # blocked, x no deploy, O hole, S spawn, G goal, + heal, T teleport');
+  lines.push(`   ${Array.from({ length: w }, (_, c) => String(colNumber(c)).padStart(3, ' ')).join('')}`);
   for (let r = 0; r < h; r++) {
     let row = '';
-    for (let c = 0; c < w; c++) row += sym[st.tiles[r * w + c]?.kind] || '?';
-    lines.push(`${String(r + 1).padStart(2, ' ')}  ${row}`);
+    for (let c = 0; c < w; c++) row += String(sym[st.tiles[r * w + c]?.kind] || '?').padStart(3, ' ');
+    lines.push(`${rowLetter(r)}  ${row}`);
   }
   lines.push('');
   lines.push('## Enemy routes (tiles in order)');
@@ -2739,8 +2739,11 @@ function buildAsciiMap() {
   }).filter((p) => Number.isInteger(p.r) && Number.isInteger(p.c) && p.r >= 0 && p.r < h && p.c >= 0 && p.c < w);
   placed.forEach((p) => { cells[p.r * w + p.c] = p.ch; });
   const lines = [];
-  lines.push(`    ${Array.from({ length: w }, (_, c) => colLetter(c)).join('')}`);
-  for (let r = 0; r < h; r++) lines.push(`${String(r + 1).padStart(2, ' ')}  ${cells.slice(r * w, r * w + w).join('')}`);
+  lines.push(`   ${Array.from({ length: w }, (_, c) => String(colNumber(c)).padStart(3, ' ')).join('')}`);
+  for (let r = 0; r < h; r++) {
+    const row = cells.slice(r * w, r * w + w).map((ch) => String(ch).padStart(3, ' ')).join('');
+    lines.push(`${rowLetter(r)}  ${row}`);
+  }
   lines.push('');
   lines.push('Legend: . ground  ^ high ground  % either  : enemy path  # blocked  x no deploy');
   lines.push('        O hole  S spawn  G goal  + heal  T teleport');
