@@ -19,6 +19,23 @@ APT is in Beta. Pick a stage. Let APT place your squad for you (Suggest is very 
 - **Setup card.** **Save image** makes a clean picture: the squad in deploy order with tile, facing and skill, plus the seed and link.
 - **Two views, 18 themes.** Simple view for play. Technical view for scores, waves, stage intel and the one-operator plan. Both use the same theme, from the 16 home screen themes plus Lone Trail and Christmas.
 
+## What's new
+
+Big changes you can see in the app. Small fixes and tweaks are left out.
+
+**2027-01-01**
+
+- **Roadblocks.** Stages that give roadblocks now show a **Roadblock ×N** button in the squad bar. Tap it, then tap a ground tile. A roadblock uses one deploy slot and has no facing or skill.
+- **Tile names.** Tiles now use a row letter then a column number, like `D3`. Row A is the bottom row. This matches PRTS.Map.
+- **Beta.** The app is marked Beta, and **Suggest** now shows a warning that it is very experimental.
+
+**2026-12-31**
+
+- **Text map.** The technical view has a **Text map** card: a plain-text map of the stage with deploy numbers, plus **Copy map**.
+- **Optional tip link.** The footer has a small **Optional tip** link. It is a thank-you only and not needed to use the tool.
+- **Lone Trail theme.** The Lone Trail theme has a new look that matches the event art.
+- **New app icon and link preview.** New APT icon files, and a banner image when the link is shared.
+
 ## How to use
 
 1. **Pick a stage.** Choose a chapter, then a stage. Or type a code or name in the search box, like `TR-1`, `4-10` or `SL-7`. Or paste a seed in the **Seed** box.
