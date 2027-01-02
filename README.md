@@ -14,7 +14,7 @@ APT is in Beta. Pick a stage. Let APT place your squad for you (Suggest is very 
 
 - **Every playable map.** 4,031 stages across the main story, events, supplies, annihilation, IS 1–7, RA, SSS and side modes. 471 operators and 1,806 enemies.
 - **Suggest (Beta, very experimental).** One click places the squad: vanguards first, then ground blockers, healers, ranged, and the bait last. It picks a facing and gives a short reason for each step. It is a rough guide, so check every tile and facing before you use it.
-- **Manual control.** Tap a portrait, then a tile. Drag to set facing. Pick S1, S2 or S3. Add a note. Reorder the deploy order. Retreat or move anyone.
+- **Manual control.** Tap a portrait, then a tile. Drag to set facing. Pick S1, S2 or S3. Add a note. Reorder the deploy order. Retreat or move anyone. Stages that give roadblocks show them in the squad bar as **Roadblock ×N**: tap it, then tap a ground tile. A roadblock uses one deploy slot and has no facing or skill.
 - **Share it.** **Copy link** puts the whole setup in the URL. A **seed** is one short line of text. **Copy for AI** copies a plain-text brief. The technical view also shows a **Text map** card: a plain-text ASCII map of the stage with deploy numbers on each tile, and a **Copy map** button for one-click copy to post anywhere.
 - **Setup card.** **Save image** makes a clean picture: the squad in deploy order with tile, facing and skill, plus the seed and link.
 - **Two views, 18 themes.** Simple view for play. Technical view for scores, waves, stage intel and the one-operator plan. Both use the same theme, from the 16 home screen themes plus Lone Trail and Christmas.

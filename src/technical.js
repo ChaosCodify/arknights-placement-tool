@@ -6,6 +6,7 @@ import { initMarquees } from './marquee.js';
 import { rowLetter, colNumber, tileRef } from './coords.js';
 import { bindContextMenu, showMenu } from './ctxmenu.js';
 import { opChipName, setOperatorNames } from './short-name.js';
+import { isTokenOp, attachStageTokens, nextFreeTokenId, nextFreeTokenIdForInstance, tokenSummary } from './tokens.js';
 
 // ---------------------------------------------------------------------------
 // Constants and state
@@ -113,11 +114,11 @@ function parseHash() {
   state.view = p.get('view') === '1';
   if (p.has('strat')) { state.pendingStrat = p.get('strat'); state.mode = 'manual'; }
   if (p.has('roster')) {
-    const ids = p.get('roster').split(',').map((s) => s.trim()).filter((id) => D.opMap[id]);
+    const ids = p.get('roster').split(',').map((s) => s.trim()).filter((id) => D.opMap[id] && !D.opMap[id].token);
     state.roster = [...new Set(ids)];
   }
   const op = p.get('op');
-  if (op && D.opMap[op]) state.oneOp = op;
+  if (op && D.opMap[op] && !D.opMap[op].token) state.oneOp = op;
   const range = p.get('range');
   if (range && state.oneOp && D.opMap[state.oneOp]?.rangeIds?.includes(range) && D.ranges[range]) state.rangeByOp[state.oneOp] = range;
   const sel = p.get('sel');
@@ -147,13 +148,14 @@ function currentGroups() {
   const groups = { lane: [], healer: [], dps: [] };
   for (const id of state.roster) {
     const op = D.opMap[id];
-    if (op) groups[classifyOperator(op, D.ranges)].push(op);
+    if (op && !op.token) groups[classifyOperator(op, D.ranges)].push(op);
   }
   return { groups, single: false, alternatives: 1 };
 }
 
 function recompute({ keepSelection = true } = {}) {
   if (!state.stage) return;
+  attachStageTokens(D.opMap, state.stage);
   if (state.mode === 'manual') {
     state.plan = null;
     state.selected = null;
@@ -243,7 +245,7 @@ function getSquad() {
   const cap = squadCap();
   const out = [];
   const add = (id) => {
-    if (typeof id !== 'string' || !D.opMap[id] || out.includes(id) || out.length >= cap) return;
+    if (typeof id !== 'string' || !D.opMap[id] || D.opMap[id].token || out.includes(id) || out.length >= cap) return;
     out.push(id);
   };
   for (const p of getManual()) add(p.opId);
@@ -299,6 +301,20 @@ function armManualOp(opId) {
   ui.manualSuggestCache = null;
   renderAll();
   toast(`${operatorDisplayName(op)} is ready. Click a glowing tile.`);
+}
+
+function armNextToken(tokenId) {
+  if (state.view || state.mode !== 'manual' || !state.stage) return;
+  const list = getManual();
+  const limit = state.stage.deployLimit || 8;
+  const next = nextFreeTokenId(state.stage, tokenId, list, D.opMap);
+  if (!next) { toast('All roadblocks are placed.'); return; }
+  if (state.manualOp === next) { state.manualOp = null; state.showPins = false; renderAll(); return; }
+  if (list.length >= limit) { toast(`Map is full: this stage puts ${limit} units on the map. Remove one first.`); return; }
+  state.manualOp = next; state.manualSelected = null; state.moving = null; state.opMenuOpen = false; state.showPins = false;
+  ui.manualSuggestCache = null;
+  renderAll();
+  toast(`${operatorDisplayName(D.opMap[next])} is ready. Click a ground tile.`);
 }
 
 function removeFromSquad(opId) {
@@ -498,6 +514,7 @@ async function loadManualSeed(raw) {
     state.stageId = payload.s;
     state.stage = st;
     state.stageMeta = buildRouteMeta(st);
+    attachStageTokens(D.opMap, st);
     state.groupId = st.groupId || 'all';
     state.selected = null; state.selectedRoute = null; state.selectedEnemy = null; state.selectedSpawnKey = null;
     state.stageQuery = '';
@@ -526,6 +543,7 @@ function placeManualAt(idx) {
   }
   const op = D.opMap[state.manualOp];
   if (!op) { toast('Choose an operator first, then click a highlighted tile.'); return; }
+  if (op.token && !nextFreeTokenIdForInstance(op, st, list, D.opMap) && list.some((p) => p.opId === op.id)) { toast('All roadblocks are placed.'); state.manualOp = null; renderAll(); return; }
   const limit = st.deployLimit || 8;
   if (list.some((p) => p.opId === op.id)) { toast(`${operatorDisplayName(op)} is already placed. Remove it first or select its marker.`); state.manualOp = null; renderAll(); return; }
   if (list.length >= limit) { toast(`Map is full: this stage puts ${limit} operators on the map. Retreat one to the bench first.`); return; }
@@ -534,8 +552,9 @@ function placeManualAt(idx) {
   if (op.skills?.length) entry.skill = 0;
   list.push(entry);
   state.manualByStage[state.stageId] = list;
-  state.manualSelected = op.id;
-  state.manualOp = null;
+  const nextToken = nextFreeTokenIdForInstance(op, st, list, D.opMap);
+  state.manualSelected = nextToken ? null : op.id;
+  state.manualOp = nextToken;
   state.opMenuOpen = false;
   state.moving = null; state.showPins = false;
   ui.manualSuggestCache = null;
@@ -626,6 +645,21 @@ function opMenuHtml() {
   const p = list[i], v = manualView(p, i);
   const op = D.opMap[p.opId];
   if (!v || !op) return '';
+  if (op.token) {
+    return `<div class="op-menu" id="op-menu" role="group" aria-label="${attr(`Roadblock menu for ${v.opName}`)}" style="--manual-color:${v.color}">
+    <div class="op-menu-head">
+      <span class="manual-marker" style="--manual-color:${v.color}">${esc(ROLE_INFO[v.role].letter)}${v.order}</span>
+      <div class="op-menu-title"><strong>${esc(v.opName)}</strong><span>Roadblock · tile ${tileRef(p.r, p.c, state.stage.height)}${p.time != null ? ` · ${Number(p.time).toFixed(1)}s` : ''}</span></div>
+    </div>
+    <div class="op-menu-skillinfo"><span>A roadblock blocks the ground path. It has no skill and no facing. It uses one deploy slot.</span></div>
+    <div class="op-menu-row">
+      <button class="op-menu-btn retreat" type="button" data-action="manual-remove" data-op="${attr(p.opId)}" title="Remove this roadblock from the map."><strong>Remove</strong><span>off map</span></button>
+      <button class="op-menu-btn small" type="button" data-action="manual-up" data-op="${attr(p.opId)}" ${i === 0 ? 'disabled' : ''} title="Move earlier in deploy order" aria-label="Move earlier">↑</button>
+      <button class="op-menu-btn small" type="button" data-action="manual-down" data-op="${attr(p.opId)}" ${i === list.length - 1 ? 'disabled' : ''} title="Move later in deploy order" aria-label="Move later">↓</button>
+      <button class="op-menu-btn small" type="button" data-action="manual-menu-close" title="Close menu (Esc)" aria-label="Close operator menu">×</button>
+    </div>
+  </div>`;
+  }
   const skills = op.skills || [];
   const activeSkill = Number.isInteger(p.skill) && skills[p.skill] ? p.skill : (skills.length ? 0 : null);
   const baseId = op.ranges?.E2 || v.rangeId;
@@ -677,6 +711,7 @@ function positionOpMenu() {
 function manualSuggestions() {
   const op = D.opMap[state.manualOp];
   if (state.mode !== 'manual' || !op || !state.stage) return [];
+  if (op.token) return [];
   const list = getManual();
   const limit = state.stage.deployLimit || 8;
   if (list.length >= limit || list.some((p) => p.opId === op.id)) return [];
@@ -948,6 +983,16 @@ function renderManualPanel() {
   const benchOps = getBenchOps();
   const cap = squadCap();
   const armed = D.opMap[state.manualOp];
+  const roads = tokenSummary(st, list, D.opMap);
+  const roadHtml = roads.length ? `<div class="token-box">
+    <div class="quick-op-head">Roadblocks this stage gives you — Place arms one, then click a ground tile</div>
+    ${roads.map((t) => `<div class="squad-item token-item">
+      <span class="class-badge" title="Roadblock">RB</span>
+      <span class="op-main"><span class="op-name">${esc(t.name)}</span><span class="op-sub">${t.left} of ${t.count} left · ground tile · uses one deploy slot</span></span>
+      <span class="role-pill lane">Block</span>
+      ${state.view ? '' : `<button class="btn tiny" type="button" data-action="token-place" data-token="${attr(t.id)}" ${t.left <= 0 || list.length >= limit ? 'disabled' : ''} title="Arm the next ${attr(t.name)}">${armed && armed.token && armed.tokenId === t.id ? 'Ready' : 'Place'}</button>`}
+    </div>`).join('')}
+  </div>` : '';
   const rows = list.map((p, i) => {
     const v = manualView(p, i);
     if (!v) return '';
@@ -970,6 +1015,7 @@ function renderManualPanel() {
       <input id="manual-op-search" type="search" placeholder="Type a name, e.g. Cuora or 蛇屠箱" autocomplete="off" aria-label="Search an operator to place" value="${attr(state.manualQuery || '')}">
       <div id="manual-quick-list" class="quick-op-list" aria-label="Operator search results"></div>
     </div>
+    ${roadHtml}
     ${armed ? `<div class="armed-note"><strong>${esc(operatorDisplayName(armed))}</strong> is ready. Click a glowing tile or a pin. <button class="btn tiny ghost" type="button" data-action="manual-cancel-op">Cancel</button></div>` : ''}
     <div class="control-row" style="margin-top:9px">
       <span class="slot-count grow">On map ${list.length}/${limit} · Squad ${squad.length}/${cap}</span>
@@ -1154,6 +1200,7 @@ function renderStageHead() {
       <span class="chip"><strong>${st.totalEnemies}</strong> enemies</span>
       <span class="chip"><strong>${st.waves.length}</strong> wave${st.waves.length === 1 ? '' : 's'}</span>
       <span class="chip"><strong>${st.deployLimit}</strong> deploy slots</span>
+      ${(st.tokens || []).length ? `<span class="chip"><strong>${st.tokens.reduce((a, t) => a + (Number(t.count) || 0), 0)}</strong> roadblocks</span>` : ''}
       <span class="chip"><strong>${st.initialCost}</strong> starting DP</span>
       <span class="chip"><strong>${st.routes.length}</strong> route record${st.routes.length === 1 ? '' : 's'} · ${state.stageMeta.geoms.length} path${state.stageMeta.geoms.length === 1 ? '' : 's'}</span>
       ${state.mode === 'manual' ? '<span class="chip warn">Manual setup</span>' : '<span class="chip good">AFK-first advice</span>'}
@@ -1394,7 +1441,9 @@ function renderTechMarkers() {
     const role = classifyOperator(op, D.ranges);
     const f = [0, 1, 2, 3].includes(Number(p.facing)) ? Number(p.facing) : 0;
     const sel = state.manualSelected === p.opId ? 'selected' : '';
-    return `<button class="op-chip ${sel}" type="button" data-manual-id="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" title="${attr(operatorDisplayName(op))}" aria-label="${attr(`${operatorDisplayName(op)}, deploy step ${i + 1}, facing ${techFacingName(f)}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(opChipName(op, operatorDisplayName(op)))}</span><svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg></button>`;
+    const token = isTokenOp(op);
+    const nm = operatorDisplayName(op);
+    return `<button class="op-chip ${sel}" type="button" data-manual-id="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" title="${attr(nm)}" aria-label="${attr(token ? `${nm}, roadblock, deploy step ${i + 1}` : `${nm}, deploy step ${i + 1}, facing ${techFacingName(f)}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(opChipName(op, nm))}</span>${token ? '' : `<svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg>`}</button>`;
   }).join('');
   const inner = el.parentElement;
   if (inner && inner.clientWidth > 0) {
@@ -1420,6 +1469,15 @@ function renderTechEditor() {
     const p = list[i], op = D.opMap[p.opId];
     if (!op) { el.innerHTML = ''; return; }
     const role = classifyOperator(op, D.ranges);
+    if (op.token) {
+      el.innerHTML = `<div class="op-editor" style="--role-color:${ROLE_COLORS[role]}">
+      <div class="editor-head"><span class="editor-order">${i + 1}</span><strong class="editor-name">${esc(operatorDisplayName(op))}</strong><span class="editor-sub">Roadblock · ${tileRef(p.r, p.c, state.stage.height)}</span><button class="ed-x" type="button" data-action="tech-close" aria-label="Close">×</button></div>
+      <div class="editor-row"><span class="ed-hint">Roadblocks do not face and do not use skills.</span></div>
+      <input class="editor-note" type="text" maxlength="80" placeholder="Note" value="${attr(p.note || '')}" data-tech-note="${attr(p.opId)}" aria-label="Note for ${attr(operatorDisplayName(op))}" autocomplete="off">
+      <div class="editor-row actions"><button class="ed-btn" type="button" data-action="tech-earlier" data-op="${attr(p.opId)}" ${i === 0 ? 'disabled' : ''} title="Earlier" aria-label="Move earlier">◀</button><button class="ed-btn" type="button" data-action="tech-later" data-op="${attr(p.opId)}" ${i === list.length - 1 ? 'disabled' : ''} title="Later" aria-label="Move later">▶</button><button class="ed-btn" type="button" data-action="tech-move" data-op="${attr(p.opId)}">Move</button><button class="ed-btn danger" type="button" data-action="tech-retreat" data-op="${attr(p.opId)}" title="Remove this roadblock">Remove</button></div>
+    </div>`;
+      return;
+    }
     const skills = op.skills || [];
     const activeSkill = Number.isInteger(p.skill) && skills[p.skill] ? p.skill : (skills.length ? 0 : null);
     const sk = activeSkill != null ? skills[activeSkill] : null;
@@ -1442,6 +1500,7 @@ function renderTechEditor() {
   if (state.manualOp) {
     const op = D.opMap[state.manualOp];
     if (!op) { el.innerHTML = ''; return; }
+    if (op.token) { el.innerHTML = `<div class="op-editor"><div class="editor-head"><strong class="editor-name">${esc(operatorDisplayName(op))}</strong><span class="editor-sub">Tap a ground tile</span><button class="ed-x" type="button" data-action="tech-close" aria-label="Cancel">×</button></div></div>`; return; }
     el.innerHTML = `<div class="op-editor"><div class="editor-head"><strong class="editor-name">${esc(operatorDisplayName(op))}</strong><span class="editor-sub">Tap a tile</span><button class="ed-x" type="button" data-action="tech-close" aria-label="Cancel">×</button></div><div class="editor-row actions"><button class="ed-btn ${state.showPins ? 'active' : ''}" type="button" data-action="tech-pins" aria-pressed="${state.showPins}">Archetypes might go here</button><button class="ed-btn danger" type="button" data-action="tech-squad-remove" data-op="${attr(op.id)}">Remove</button></div></div>`;
     return;
   }
@@ -1468,6 +1527,14 @@ function renderTechSquadBar() {
     const cls = ['portrait', 'bench', state.manualOp === op.id && canEdit ? 'armed' : ''].join(' ');
     parts.push(`<button class="${cls}" type="button" data-tech-squad-op="${attr(op.id)}" aria-label="${attr(`${operatorDisplayName(op)}, bench`)}"><span class="p-name">${esc(operatorDisplayName(op))}</span></button>`);
   }
+  if (canEdit) {
+    const armedOp = D.opMap[state.manualOp];
+    for (const t of tokenSummary(st, list, D.opMap)) {
+      if (t.left <= 0) continue;
+      const armed = isTokenOp(armedOp) && armedOp.tokenId === t.id;
+      parts.push(`<button class="portrait token-add ${armed ? 'armed' : ''}" type="button" data-action="token-place" data-token="${attr(t.id)}" aria-label="${attr(`${t.name}, ${t.left} of ${t.count} left`)}" title="${attr(`${t.name}: ${t.left} of ${t.count} left. Tap, then tap a ground tile.`)}"><span class="p-token-count">×${t.left}</span><span class="p-name">${esc(t.name)}</span></button>`);
+    }
+  }
   const addBtn = canEdit ? '<button class="portrait add" type="button" data-action="tech-open-op" aria-label="Add operator">+</button>' : '';
   const suggestBtn = canEdit ? '<button class="bar-btn" type="button" data-action="tech-suggest" title="Auto-place the squad. Beta and very experimental.">Suggest</button>' : '';
   el.innerHTML = `${suggestBtn}<div class="squad-strip" id="tech-squad-strip">${parts.join('')}${addBtn}</div>`;
@@ -1492,6 +1559,17 @@ function openSquadContextMenu(el, x, y) {
   const opId = el.dataset.techSquadOp || el.dataset.manualId;
   if (!opId || !D.opMap[opId]) return false;
   const placed = getManual().some((p) => p.opId === opId);
+  if (isTokenOp(D.opMap[opId])) {
+    if (!placed) return false;
+    return showMenu([
+      { key: 'edit', label: 'Edit on map' },
+      null,
+      { key: 'retreat', label: 'Remove from map', danger: true },
+    ], x, y, (key) => {
+      if (key === 'edit') selectManualOp(opId);
+      else if (key === 'retreat') removeManual(opId);
+    });
+  }
   const items = placed
     ? [
         { key: 'edit', label: 'Edit on map' },
@@ -1661,12 +1739,15 @@ function techSuggest() {
       if (old.skill != null) p.skill = old.skill;
     }
   }
-  state.manualByStage[state.stageId] = out;
-  state.manualSelected = out[0]?.opId || null;
+  // Roadblocks stay where they are and keep their deploy slots.
+  const tokenKeep = getManual().filter((p) => isTokenOp(D.opMap[p.opId]));
+  const placed = [...out.slice(0, Math.max(0, limit - tokenKeep.length)), ...tokenKeep];
+  state.manualByStage[state.stageId] = placed;
+  state.manualSelected = placed[0]?.opId || null;
   state.manualOp = null; state.moving = null; state.showPins = false; state.opMenuOpen = false;
   ui.manualSuggestCache = null;
   saveManualStore(); renderAll();
-  toast(`Placed ${out.length} of ${squad.length}. Suggest is very experimental: check every tile.`, 3600);
+  toast(`Placed ${placed.length - tokenKeep.length} of ${squad.length}. Suggest is very experimental: check every tile.`, 3600);
 }
 
 // Drag a map chip to set facing, like Arknights.
@@ -1682,6 +1763,8 @@ function onTechMarkerDown(e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const p = getManual().find((x) => x.opId === el.dataset.manualId);
   if (!p) return;
+  const op = D.opMap[p.opId];
+  if (!op || op.token) return;
   techFaceDrag.opId = p.opId; techFaceDrag.el = el; techFaceDrag.active = false;
   techFaceDrag.startX = e.clientX; techFaceDrag.startY = e.clientY; techFaceDrag.facing = [0, 1, 2, 3].includes(Number(p.facing)) ? Number(p.facing) : 0;
 }
@@ -2063,6 +2146,33 @@ function renderManualInsight(el) {
   }
   const info = ROLE_INFO[p.role];
   const op = D.opMap[p.opId];
+  if (op?.token) {
+    const isLast = p.order === list.length;
+    const ctx = getCtx();
+    const underFire = (ctx.underFire?.[p.tile.idx] || 0) > 0;
+    el.innerHTML = `
+    <div class="insight-kicker"><span>Manual setup</span><span>Step ${p.order} of ${list.length}</span></div>
+    <div class="insight-title-row">
+      <span class="role-avatar">${esc(info.letter)}${p.order}</span>
+      <div class="title-main"><h2>${esc(p.opName)}</h2><div class="sub"><span class="role-pill lane">Roadblock</span> <span class="mono">· tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}</span></div></div>
+    </div>
+    ${isLast ? '<div class="warning-item" style="margin-top:10px">This roadblock is last in your deploy order. Enemy ranged attacks tend to aim here.</div>' : ''}
+    <div class="selected-short">Deploy step ${p.order} · ${p.time != null ? `time ${timeText(p.time)}` : 'no time set'} · blocks the ground path · no facing or skill</div>
+    ${p.note ? `<div class="selected-short">Note: ${esc(p.note)}</div>` : ''}
+    <div class="insight-section">
+      <h3>Enemy fire</h3>
+      ${underFire ? '<div class="warning-item">This tile is inside the estimated reach of a ranged enemy. Enemy ranged attacks can break the roadblock.</div>' : '<p class="empty-note">This tile is outside the estimated reach of ranged enemies on this stage.</p>'}
+    </div>
+    <div class="insight-section">
+      <div class="insight-actions">
+        <button class="btn small" type="button" data-action="manual-up" data-op="${attr(p.opId)}" ${p.order <= 1 ? 'disabled' : ''}>↑ Earlier</button>
+        <button class="btn small" type="button" data-action="manual-down" data-op="${attr(p.opId)}" ${isLast ? 'disabled' : ''}>↓ Later</button>
+        <button class="btn small ghost danger" type="button" data-action="manual-remove" data-op="${attr(p.opId)}">Remove</button>
+      </div>
+    </div>
+  `;
+    return;
+  }
   const col = p.color;
   el.style.setProperty('--role-color', col);
   const offsets = rotateOffsets(getRangeOffsets(op, D.ranges, p.rangeId).offsets, p.facing || 0);
@@ -2686,12 +2796,21 @@ function buildAiBrief() {
   if (!items.length) lines.push('- No operators placed yet.');
   items.forEach((p) => {
     const op = D.opMap[p.opId];
+    if (manual && op?.token) {
+      lines.push(`${p.order}. ${p.opName} (roadblock) — tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}${p.time != null ? `, time ${Number(p.time).toFixed(1)}s` : ''}${p.note ? `, note: ${p.note}` : ''}${p.order === items.length ? ' — last deployed (bait)' : ''}`);
+      return;
+    }
     const skillText = p.skill != null && op?.skills?.[p.skill] ? `S${p.skill + 1} ${op.skills[p.skill].name}` : 'none';
     lines.push(manual
       ? `${p.order}. ${p.opName} [${p.opId}] — ${ROLE_INFO[p.role].label} at tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}, facing ${FACING_LABELS[p.facing || 0]}, time ${p.time != null ? `${Number(p.time).toFixed(1)}s` : 'not set'}, skill ${skillText}, range ${rangeLabel(op, p.rangeId)} (${p.rangeSet?.size || 0} tiles)${p.note ? `, note: ${p.note}` : ''}${p.order === items.length ? ' — last deployed (bait)' : ''}`
       : `- ${p.opName} [${p.opId}] — ${ROLE_INFO[p.role].label} at tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)}, range ${rangeLabel(op, p.rangeId)} (${p.rangeSet?.size || 0} tiles)${p.score != null ? `, score ${p.score}` : ''}`);
   });
   lines.push('');
+  if (manual && (st.tokens || []).length) {
+    lines.push('## Roadblocks (deployable stage items)');
+    tokenSummary(st, list, D.opMap).forEach((t) => lines.push(`- ${t.name}: the stage gives ${t.count}, ${t.left} not placed. Place on a ground tile; uses one deploy slot.`));
+    lines.push('');
+  }
   lines.push('## Enemy reach for placed tiles');
   const ctx = getCtx();
   if (!items.length) lines.push('- No placed tiles.');
@@ -3054,6 +3173,7 @@ function buildSetupCanvas() {
   };
   const ARROWS = ['→', '↓', '←', '↑'];
   const skillName = (op, skillIndex) => {
+    if (op?.token) return 'Roadblock';
     const k = Number.isInteger(skillIndex) ? skillIndex : 0;
     const sk = op?.skills?.[k];
     const nm = sk?.nameEn || sk?.name || sk?.nameZh || '';
@@ -3090,7 +3210,7 @@ function buildSetupCanvas() {
     g.fillText(fit(`${p.opName}${p.isManual && p.order === list.length ? ' · last' : ''}`, sideW - 42), sx + 36, yy + 12);
     g.fillStyle = CT; g.font = `600 11px ${sans}`;
     const facing = [0, 1, 2, 3].includes(Number(p.facing)) ? Number(p.facing) : 0;
-    const subline = `Tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)} ${ARROWS[facing]} · ${skillName(op, p.skill)}`;
+    const subline = op?.token ? `Tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)} · Roadblock` : `Tile ${tileRef(p.tile.r, p.tile.c, state.stage.height)} ${ARROWS[facing]} · ${skillName(op, p.skill)}`;
     g.fillText(fit(subline, sideW - 36), sx + 36, yy + 27);
     if (extra) {
       g.fillStyle = CM; g.font = `10px ${sans}`;
@@ -3313,7 +3433,7 @@ async function onClick(e) {
   const actionEl = e.target.closest('[data-action]');
   if (!actionEl) return;
   const action = actionEl.dataset.action;
-  if (state.view && ['manual-skill','manual-up','manual-down','manual-remove','manual-clear','squad-clear','squad-add','squad-place','squad-remove','manual-load-seed','manual-load-seed-apply','manual-cancel-op','manual-copy-seed','clear-roster','starter','add-op','pick-op','remove-op','use-skill-range','tech-facing','tech-skill','tech-earlier','tech-later','tech-move','tech-retreat','tech-pins','tech-squad-remove','tech-suggest','tech-open-op'].includes(action)) return;
+  if (state.view && ['manual-skill','manual-up','manual-down','manual-remove','manual-clear','squad-clear','squad-add','squad-place','squad-remove','manual-load-seed','manual-load-seed-apply','manual-cancel-op','manual-copy-seed','clear-roster','starter','add-op','pick-op','remove-op','use-skill-range','tech-facing','tech-skill','tech-earlier','tech-later','tech-move','tech-retreat','tech-pins','tech-squad-remove','tech-suggest','tech-open-op','token-place'].includes(action)) return;
   switch (action) {
     case 'how': openHowModal(); break;
     case 'copy-link': {
@@ -3402,6 +3522,7 @@ async function onClick(e) {
     case 'manual-skill': setManualSkill(actionEl.dataset.op, Number(actionEl.dataset.skill)); break;
     case 'manual-help': state.panelHelp = !state.panelHelp; renderAll(); break;
     case 'squad-add': addToSquad(actionEl.dataset.op); break;
+    case 'token-place': armNextToken(actionEl.dataset.token); break;
     case 'squad-place': armManualOp(actionEl.dataset.op); break;
     case 'squad-remove': removeFromSquad(actionEl.dataset.op); break;
     case 'squad-clear': clearSquad(); break;

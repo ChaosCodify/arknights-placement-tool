@@ -5,6 +5,7 @@ import { initMarquees } from './marquee.js';
 import { rowLetter, colNumber, tileRef } from './coords.js';
 import { bindContextMenu, showMenu } from './ctxmenu.js';
 import { opChipName, setOperatorNames } from './short-name.js';
+import { isTokenOp, attachStageTokens, nextFreeTokenId, nextFreeTokenIdForInstance, tokenSummary } from './tokens.js';
 
 // ---------------------------------------------------------------------------
 // Constants and state
@@ -230,7 +231,7 @@ function getSquad() {
   const cap = squadCap();
   const out = [];
   const add = (id) => {
-    if (typeof id === 'string' && D.opMap[id] && !out.includes(id) && out.length < cap) out.push(id);
+    if (typeof id === 'string' && D.opMap[id] && !D.opMap[id].token && !out.includes(id) && out.length < cap) out.push(id);
   };
   for (const p of getPlacements()) add(p.opId);
   const stored = state.squadByStage[state.stageId];
@@ -352,6 +353,17 @@ function openSquadContextMenu(el, x, y) {
   const opId = el.dataset.squadOp || el.dataset.op;
   if (!opId || !D.opMap[opId]) return false;
   const placed = getPlacements().some((p) => p.opId === opId);
+  if (isTokenOp(D.opMap[opId])) {
+    if (!placed) return false;
+    return showMenu([
+      { key: 'edit', label: 'Edit on map' },
+      null,
+      { key: 'retreat', label: 'Remove from map', danger: true },
+    ], x, y, (key) => {
+      if (key === 'edit') selectOp(opId);
+      else if (key === 'retreat') removePlacement(opId);
+    });
+  }
   const items = placed
     ? [
         { key: 'edit', label: 'Edit on map' },
@@ -406,7 +418,8 @@ function handleTileClick(idx) {
     const entry = { opId: op.id, r, c, facing: 0, skill: op.skills?.length ? 0 : null, note: '' };
     list.push(entry);
     state.placementsByStage[state.stageId] = list;
-    state.armed = null; state.showPins = false; state.selected = op.id;
+    state.armed = nextFreeTokenIdForInstance(op, st, list, D.opMap);
+    state.showPins = false; state.selected = state.armed ? null : op.id;
     saveStores(); renderAll();
     toast(`${operatorDisplayName(op)} placed.`);
     return;
@@ -432,7 +445,8 @@ function removePlacement(opId) {
   state.moving = null; state.showPins = false;
   saveStores(); renderAll();
   const op = D.opMap[opId];
-  toast(`${op ? operatorDisplayName(op) : 'Operator'} retreated.`);
+  if (isTokenOp(op)) toast(`${operatorDisplayName(op)} removed from the map.`);
+  else toast(`${op ? operatorDisplayName(op) : 'Operator'} retreated.`);
 }
 
 function removeFromSquad(opId) {
@@ -549,16 +563,19 @@ function suggest() {
       if (old.skill != null) p.skill = old.skill;
     }
   }
-  state.placementsByStage[state.stageId] = out;
-  state.selected = out[0]?.opId || null;
+  // Roadblocks stay where they are and keep their deploy slots.
+  const tokenKeep = getPlacements().filter((p) => isTokenOp(D.opMap[p.opId]));
+  const placed = [...out.slice(0, Math.max(0, limit - tokenKeep.length)), ...tokenKeep];
+  state.placementsByStage[state.stageId] = placed;
+  state.selected = placed[0]?.opId || null;
   state.armed = null; state.moving = null; state.showPins = false;
   saveStores(); renderAll();
-  toast(`Placed ${out.length} of ${squad.length}. Suggest is very experimental: check every tile.`, 3600);
+  toast(`Placed ${placed.length - tokenKeep.length} of ${squad.length}. Suggest is very experimental: check every tile.`, 3600);
 }
 
 function pinsFor(opId) {
   const op = D.opMap[opId], st = state.stage;
-  if (!op || !st || state.mode !== 'squad') return [];
+  if (!op || !st || state.mode !== 'squad' || isTokenOp(op)) return [];
   const list = getPlacements();
   const limit = st.deployLimit || 8;
   if (list.length >= limit || list.some((p) => p.opId === opId)) return [];
@@ -676,6 +693,7 @@ function renderControls() {
       </div>
       <p class="side-hint side-warn">Suggest is Beta and very experimental. Check every tile and facing.</p><p class="side-hint">Tap a portrait below, then tap a tile on the map. Drag a placed operator to set facing.</p><p class="side-hint">Right-click a portrait (long-press on touch) to place, retreat or remove it.</p>` : '<p class="side-hint">View only. Use Edit a copy on the map to change it.</p>'}
       <p class="side-hint">On map ${list.length}/${st.deployLimit || 8} · Squad ${getSquad().length}/${squadCap()}</p>
+      ${(st.tokens || []).length ? `<p class="side-hint side-road">Roadblocks: ${tokenSummary(st, list, D.opMap).map((t) => `${esc(t.name)} ${t.placed}/${t.count} on map`).join(' · ')}. Tap Roadblock in the bar, then a ground tile. They use deploy slots.</p>` : ''}
     </div>`;
 }
 
@@ -849,7 +867,9 @@ function renderMarkers() {
     if (!op) return;
     const role = classifyOperator(op, D.ranges);
     const f = p.facing || 0;
-    html += `<button class="op-chip ${state.selected === p.opId ? 'selected' : ''}" type="button" data-op="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" title="${attr(op.nameEn || op.name || op.nameZh || op.id)}" aria-label="${attr(`${op.nameEn || op.name || op.nameZh || op.id}, deploy step ${i + 1}, facing ${FACING_LABELS[f]}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(opChipName(op, operatorDisplayName(op)))}</span><svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg></button>`;
+    const token = isTokenOp(op);
+    const name = operatorDisplayName(op);
+    html += `<button class="op-chip ${state.selected === p.opId ? 'selected' : ''}" type="button" data-op="${attr(p.opId)}" style="left:${px(p.c)};top:${py(p.r)};--role-color:${ROLE_COLORS[role]}" title="${attr(name)}" aria-label="${attr(token ? `${name}, roadblock, deploy step ${i + 1}, tile ${tileRef(p.r, p.c, h)}` : `${name}, deploy step ${i + 1}, facing ${FACING_LABELS[f]}`)}"><span class="op-chip-order">${i + 1}</span><span class="op-chip-name">${esc(opChipName(op, name))}</span>${token ? '' : `<svg class="face-arrow" viewBox="0 0 10 10" style="transform:rotate(${f * 90}deg)" aria-hidden="true"><path d="M1.5 1 L9 5 L1.5 9 Z"></path></svg>`}</button>`;
   });
   if (!state.view && state.armed && state.showPins) {
     pinsFor(state.armed).forEach((p, i) => {
@@ -873,6 +893,24 @@ function editorHtml() {
     const op = p ? D.opMap[p.opId] : null;
     if (!p || !op) return '';
     const role = classifyOperator(op, D.ranges);
+    if (isTokenOp(op)) {
+      return `<div class="op-editor" style="--role-color:${ROLE_COLORS[role]}">
+      <div class="editor-head">
+        <span class="editor-order">${i + 1}</span>
+        <strong class="editor-name">${esc(operatorDisplayName(op))}</strong>
+        <span class="editor-sub">Roadblock · ${tileRef(p.r, p.c, state.stage.height)}</span>
+        <button class="ed-x" type="button" data-action="editor-close" aria-label="Close">×</button>
+      </div>
+      <div class="editor-row"><span class="ed-hint">Roadblocks do not face and do not use skills.</span></div>
+      <input class="editor-note" type="text" maxlength="80" placeholder="Note" value="${attr(p.note || '')}" data-note="${attr(p.opId)}" aria-label="Note for ${attr(operatorDisplayName(op))}" autocomplete="off">
+      <div class="editor-row actions">
+        <button class="ed-btn" type="button" data-action="op-earlier" data-op="${attr(p.opId)}" ${i === 0 ? 'disabled' : ''} title="Earlier" aria-label="Move earlier">◀</button>
+        <button class="ed-btn" type="button" data-action="op-later" data-op="${attr(p.opId)}" ${i === list.length - 1 ? 'disabled' : ''} title="Later" aria-label="Move later">▶</button>
+        <button class="ed-btn" type="button" data-action="op-move" data-op="${attr(p.opId)}">Move</button>
+        <button class="ed-btn danger" type="button" data-action="op-remove" data-op="${attr(p.opId)}" title="Remove this roadblock">Remove</button>
+      </div>
+    </div>`;
+    }
     const skills = op.skills || [];
     const activeSkill = Number.isInteger(p.skill) && skills[p.skill] ? p.skill : (skills.length ? 0 : null);
     const sk = activeSkill != null ? skills[activeSkill] : null;
@@ -907,6 +945,15 @@ function editorHtml() {
   if (state.armed) {
     const op = D.opMap[state.armed];
     if (!op) return '';
+    if (isTokenOp(op)) {
+      return `<div class="op-editor">
+      <div class="editor-head">
+        <strong class="editor-name">${esc(operatorDisplayName(op))}</strong>
+        <span class="editor-sub">Tap a ground tile</span>
+        <button class="ed-x" type="button" data-action="editor-close" aria-label="Cancel">×</button>
+      </div>
+    </div>`;
+    }
     return `<div class="op-editor">
       <div class="editor-head">
         <strong class="editor-name">${esc(operatorDisplayName(op))}</strong>
@@ -1008,6 +1055,14 @@ function renderSquadBar() {
     if (!op) continue;
     const cls = ['portrait', 'bench', state.armed === opId && canEdit ? 'armed' : ''].join(' ');
     parts.push(`<button class="${cls}" type="button" data-squad-op="${attr(opId)}" aria-label="${attr(`${operatorDisplayName(op)}, bench`)}"><span class="p-name">${esc(operatorDisplayName(op))}</span></button>`);
+  }
+  if (canEdit) {
+    for (const t of tokenSummary(st, list, D.opMap)) {
+      if (t.left <= 0) continue;
+      const armedOp = D.opMap[state.armed];
+      const armed = isTokenOp(armedOp) && armedOp.tokenId === t.id;
+      parts.push(`<button class="portrait token-add ${armed ? 'armed' : ''}" type="button" data-token-arm="${attr(t.id)}" aria-label="${attr(`${t.name}, ${t.left} of ${t.count} left`)}" title="${attr(`${t.name}: ${t.left} of ${t.count} left. Tap, then tap a ground tile.`)}"><span class="p-token-count">×${t.left}</span><span class="p-name">${esc(t.name)}</span></button>`);
+    }
   }
   const addBtn = canEdit ? '<button class="portrait add" type="button" data-action="open-ops" aria-label="Add operator">+</button>' : '';
   const suggestBtn = canEdit && state.mode === 'squad' ? '<button class="bar-btn" type="button" data-action="suggest" title="Auto-place the squad. Beta and very experimental.">Suggest</button>' : '';
@@ -1227,7 +1282,9 @@ function intelHtml() {
     const author = typeof t === 'object' && t.author ? ` — ${t.author}` : '';
     return `<p>${esc(text)}${esc(author)}</p>`;
   }).join('')}</div>` : '';
-  return `<p class="modal-note">${st.deployLimit || 8} deploy slots · ${st.initialCost} start DP · ${st.maxLife} life · ${st.width}×${st.height}</p>${tipHtml}${cards || '<div class="pick-empty">No enemy data.</div>'}`;
+  const roads = st.tokens || [];
+  const roadNote = roads.length ? ` · Roadblocks: ${roads.map((t) => `${esc(t.name)} ×${t.count} (ground tiles, use deploy slots)`).join(', ')}` : '';
+  return `<p class="modal-note">${st.deployLimit || 8} deploy slots · ${st.initialCost} start DP · ${st.maxLife} life · ${st.width}×${st.height}${roadNote}</p>${tipHtml}${cards || '<div class="pick-empty">No enemy data.</div>'}`;
 }
 
 function openSeedModal() {
@@ -1255,6 +1312,7 @@ async function loadSeedText(raw) {
     try { state.stage = await loadJSON(`data/stages/${seed.s}.json`); } catch { toast('Could not load that stage.'); return; }
     state.stageId = seed.s;
     state.stageMeta = buildRouteMeta(state.stage);
+    attachStageTokens(D.opMap, state.stage);
     ui.ctxCache = null; ui.routeW = null;
   }
   state.groupId = groupIdForStage(state.stageId);
@@ -1409,10 +1467,20 @@ function buildAiBrief() {
   });
   if (!rows) lines.push('- No spawn events.');
   lines.push('');
+  const roadSum = tokenSummary(st, list, D.opMap);
+  if (roadSum.length) {
+    lines.push('## Roadblocks (deployable stage items)');
+    roadSum.forEach((t) => lines.push(`- ${t.name}: the stage gives ${t.count}, ${t.left} not placed. A roadblock goes on a ground tile and uses one deploy slot.`));
+    lines.push('');
+  }
   lines.push('## Deploy order');
   if (!list.length) lines.push('- No placements yet.');
   list.forEach((p, i) => {
     const op = D.opMap[p.opId];
+    if (isTokenOp(op)) {
+      lines.push(`${i + 1}. ${operatorDisplayName(op)} (roadblock) at ${tileRef(p.r, p.c, state.stage.height)}${p.note ? `, note: ${p.note}` : ''}`);
+      return;
+    }
     const skillText = p.skill != null && op?.skills?.[p.skill] ? `S${p.skill + 1} ${op.skills[p.skill].name}` : 'default';
     lines.push(`${i + 1}. ${operatorDisplayName(op)} [${p.opId}] at ${tileRef(p.r, p.c, state.stage.height)}, facing ${FACING_LABELS[p.facing || 0]}, skill ${skillText}, range ${p.rangeId || rangeIdFor(op, p)}${p.note ? `, note: ${p.note}` : ''}`);
   });
@@ -1588,6 +1656,7 @@ function buildSetupCanvas() {
   const maxY = oy + bodyH - seedH;
   let yy = oy + 36;
   const skillLabel = (op, p) => {
+    if (op.token) return 'Roadblock';
     const k = Number.isInteger(p?.skill) ? p.skill : 0;
     const sk = op.skills?.[k];
     const nm = sk?.nameEn || sk?.name || sk?.nameZh || '';
@@ -1611,7 +1680,7 @@ function buildSetupCanvas() {
     g.fillStyle = CT; g.font = `700 13.5px ${sans}`;
     g.fillText(fitText(g, operatorDisplayName(op), sideW - 38), sx + 36, yy + 12);
     g.fillStyle = CT; g.font = `600 11px ${sans}`;
-    const line2 = `Tile ${tileRef(p.r, p.c, state.stage.height)} ${FACING_ARROWS[p.facing || 0]} · ${skillLabel(op, p)}`;
+    const line2 = op.token ? `Tile ${tileRef(p.r, p.c, state.stage.height)} · Roadblock` : `Tile ${tileRef(p.r, p.c, state.stage.height)} ${FACING_ARROWS[p.facing || 0]} · ${skillLabel(op, p)}`;
     g.fillText(fitText(g, line2, sideW - 36), sx + 36, yy + 27);
     if (p.note) {
       g.fillStyle = CM; g.font = `10px ${sans}`;
@@ -1691,6 +1760,7 @@ async function switchStage(id) {
     try {
       const st = await loadJSON(`data/stages/${id}.json`);
       state.stageId = id; state.stage = st; state.stageMeta = buildRouteMeta(st);
+      attachStageTokens(D.opMap, st);
     } catch { toast('Could not load that stage.'); return; }
   }
   state.groupId = groupIdForStage(state.stageId);
@@ -1827,6 +1897,19 @@ async function onClick(e) {
   }
   const pin = e.target.closest('[data-suggest-idx]');
   if (pin) { placeFromPin(Number(pin.dataset.suggestIdx)); return; }
+  const tokenBtn = e.target.closest('[data-token-arm]');
+  if (tokenBtn) {
+    if (state.view || !state.stage) return;
+    const list = getPlacements();
+    if (list.length >= (state.stage.deployLimit || 8)) { toast('Map is full. Remove or move an operator first.'); return; }
+    const next = nextFreeTokenId(state.stage, tokenBtn.dataset.tokenArm, list, D.opMap);
+    if (!next) { toast('All roadblocks are placed.'); return; }
+    if (state.armed === next) { state.armed = null; renderAll(); return; }
+    state.armed = next; state.selected = null; state.moving = null; state.showPins = false;
+    renderAll();
+    toast(`${operatorDisplayName(D.opMap[next])} is ready. Tap a ground tile.`);
+    return;
+  }
   const mapChip = e.target.closest('.op-chip[data-op]');
   if (mapChip) {
     if (ui.suppressClick) return;
@@ -1940,7 +2023,7 @@ function onMarkerDown(e) {
   if (!el) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const p = getPlacements().find((x) => x.opId === el.dataset.op);
-  if (!p) return;
+  if (!p || isTokenOp(D.opMap[p.opId])) return;
   faceDrag.opId = p.opId; faceDrag.el = el; faceDrag.active = false;
   faceDrag.startX = e.clientX; faceDrag.startY = e.clientY; faceDrag.facing = p.facing || 0;
 }
@@ -2122,6 +2205,7 @@ async function boot() {
     state.stage = await loadJSON(`data/stages/${fallback.id}.json`);
   }
   state.stageMeta = buildRouteMeta(state.stage);
+  attachStageTokens(D.opMap, state.stage);
   state.groupId = groupIdForStage(state.stageId);
 
   if (seed && seed.s === state.stageId) {
@@ -2131,7 +2215,7 @@ async function boot() {
     state.viewStep = 0;
     if (state.view && list.length) state.selected = list[0].opId;
   }
-  if (opParam && D.opMap[opParam]) {
+  if (opParam && D.opMap[opParam] && !isTokenOp(D.opMap[opParam])) {
     state.mode = 'one'; state.oneOp = opParam; state.oneSel = 0; state.view = false;
   }
   getSquad();

@@ -58,6 +58,17 @@ const WEEKLY_INFO = {
   weekly_2: { order: 6, tag: 'PR-B' }, weekly_3: { order: 7, tag: 'PR-C' }, weekly_4: { order: 8, tag: 'PR-D' },
 };
 
+// Deployable blockers that some stages give the player as token cards. Each one
+// takes a ground tile and counts toward the deploy limit, like an operator.
+const BLOCKER_TOKENS = {
+  trap_001_crate: 'Roadblock',
+  trap_163_foolcrate: 'Roadblock',
+  trap_405_xbroadblock: 'Urban Style Barrier',
+  trap_120_rdblock: 'Shabby Fence',
+  trap_208_mufrst: 'Concrete Roadblock',
+  trap_1105_accrate: 'Barricade',
+};
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const round = (n, d = 2) => { const p = 10 ** d; return Math.round((n + Number.EPSILON) * p) / p; };
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -1109,6 +1120,20 @@ function buildStage(level, info) {
   for (const s of spawns) s.route = routeMap.get(s.route);
   spawns.sort((a, b) => a.t - b.t || a.wave - b.wave || a.route - b.route);
 
+  // Roadblock-type token cards: the player can deploy up to initialCnt of each.
+  const tokens = [];
+  for (const pre of [level.predefines, level.hardPredefines]) {
+    for (const card of pre?.tokenCards || []) {
+      const id = card?.inst?.characterKey;
+      const name = BLOCKER_TOKENS[id];
+      const count = Math.round(Number(card?.initialCnt) || 0);
+      if (!name || count <= 0) continue;
+      const row = tokens.find((t) => t.id === id);
+      if (row) row.count += count;
+      else tokens.push({ id, name, count });
+    }
+  }
+
   const code = info.code || '';
   const nameZh = info.nameZh || code || info.id;
   const nameEn = info.nameEn || null;
@@ -1128,7 +1153,9 @@ function buildStage(level, info) {
     deployLimit: Number(options.characterLimit) || 8, maxLife: Number(options.maxLifePoint) || 3,
     initialCost: Number(options.initialCost) || 10, maxCost: Number(options.maxCost) || 99,
     tiles, routes, spawns, enemyCounts: Object.fromEntries(counts),
-    totalEnemies: spawns.length, waves, hasEnglish: Boolean(nameEn),
+    totalEnemies: spawns.length, waves,
+    ...(tokens.length ? { tokens } : {}),
+    hasEnglish: Boolean(nameEn),
     sortCode: info.sortCode || code || nameZh, tie: info.tie ?? 0,
   };
 }
