@@ -1,6 +1,6 @@
 # APT — Arknights Placement Tool (Beta)
 
-> **Coded with AI.** I'll at least tell you instead of hiding it like some corpos (this is a solo project). This app, its docs and its game data were built with AI coding agents. Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
+> **Coded with AI.** I'll at least tell you instead of hiding it like some corpos (this is a solo project). Check the code before you trust it. This app, its docs and its game data were built with AI coding agents. Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
 
 ![Arknights Placement Tool banner](docs/banner.png)
 
