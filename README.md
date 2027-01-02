@@ -1,10 +1,11 @@
 # APT — Arknights Placement Tool (Beta)
 
+> **Coded with AI.** I'll at least tell you instead of hiding it like some corpos (since it's just me). This app, its docs and its game data were built with AI coding agents. Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
+
 ![Arknights Placement Tool banner](docs/banner.png)
 
 **[Open the live app →](https://chaoscodify.github.io/arknights-placement-tool/)** · [Source on GitHub](https://github.com/ChaosCodify/arknights-placement-tool) · Free · No account · Works on phone and desktop
 
-> **Coded with AI, but I'll at least tell you instead of hiding it like some corpos (since it's just me).** This app, its docs and its game data were built with AI coding agents. Check the code, the data and every plan before you rely on them. Scores are guides, not guarantees.
 
 APT is in Beta. Pick a stage. Let APT place your squad for you (Suggest is very experimental), or place it yourself. Then share the setup as a link or seed, or save a setup card as a picture.
 
